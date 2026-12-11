@@ -395,3 +395,49 @@ html.dark {
 .dark .support-mobile-trigger {
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.42);
 }
+
+
+.dark .participant-item {
+  border-color: var(--line);
+  background: var(--surface);
+}
+
+.dark .participant-item.is-selected {
+  border-color: rgba(101, 214, 163, 0.55);
+  background: rgba(101, 214, 163, 0.1);
+}
+
+.dark .participant-weight-trigger {
+  border-color: var(--line);
+  background: var(--surface-soft);
+  color: var(--ink-700);
+}
+
+.dark .participant-weight-trigger.is-custom {
+  border-color: transparent;
+  background: var(--brand-primary);
+  color: #092018;
+}
+
+.dark .participant-weight-preset {
+  border-color: var(--line);
+  background: var(--surface-soft);
+  color: var(--ink-950);
+}
+
+.dark .participant-weight-preset.is-active {
+  border-color: var(--brand-primary);
+  background: rgba(101, 214, 163, 0.16);
+  color: var(--brand-700);
+}
+
+.dark .room-resident-pill {
+  border-color: rgba(101, 214, 163, 0.28);
+  background: rgba(101, 214, 163, 0.14);
+  color: #d6f5e6;
+}
+
+.dark .room-resident-pill .ant-avatar {
+  background: #1f7a5a;
+  color: #f1fbf6;
+}

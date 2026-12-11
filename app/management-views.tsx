@@ -117,7 +117,26 @@ type RoomFormValues = {
   status: RentalRoom["status"];
 };
 
-type ExpenseParticipant = { member_id: string; allocated_amount: number };
+type ExpenseParticipant = { member_id: string; allocated_amount: number; share_weight: number };
+
+const weightPresets = [0.5, 1, 1.5, 2];
+
+function formatWeight(weight: number) {
+  const rounded = Math.round(weight * 100) / 100;
+  return String(rounded).replace(".", ",");
+}
+
+function parseWeightInput(raw: string) {
+  const normalized = raw.trim().replace(",", ".");
+  if (!normalized) return null;
+  const parsed = Number(normalized);
+  if (!Number.isFinite(parsed) || parsed <= 0 || parsed > 999) return null;
+  return Math.round(parsed * 100) / 100;
+}
+
+function isCustomWeight(weight: number) {
+  return Math.abs(weight - 1) > 0.001;
+}
 type ExpenseRecord = {
   id: string;
   category: string;
@@ -414,9 +433,20 @@ function RoomCard({ room, users, currentMemberId, compact = false, canManage = f
         <div className="room-rent"><Typography.Text strong>{vnd.format(room.base_rent)}</Typography.Text><span>/ tháng</span></div>
       </Flex>
       <div className="room-rent-settlement">
-        <Flex justify="space-between" align="center" gap={8} className="room-rent-settlement-heading">
-          <div><Typography.Text strong>Tiền phòng {financialPeriodShortLabel(periodStart)}</Typography.Text><Typography.Text type="secondary">{room.rent_billing_cycle_months === 1 ? "Đóng hằng tháng" : `${room.rent_billing_cycle_months} tháng/lần`} · chia đều theo số người đang ở</Typography.Text></div>
-          {cycle.isDue && residents.length > 0 && <Typography.Text type="secondary">{paidCount}/{residents.length} đã đóng</Typography.Text>}
+        <Flex justify="space-between" align="center" gap={10} wrap className="room-rent-settlement-heading">
+          <div className="room-rent-settlement-title"><Typography.Text strong>Tiền phòng {financialPeriodShortLabel(periodStart)}</Typography.Text><Typography.Text type="secondary">{room.rent_billing_cycle_months === 1 ? "Đóng hằng tháng" : `${room.rent_billing_cycle_months} tháng/lần`} · chia đều theo số người đang ở</Typography.Text></div>
+          {cycle.isDue ? (
+            residents.length > 0 && <Typography.Text type="secondary">{paidCount}/{residents.length} đã đóng</Typography.Text>
+          ) : (
+            <div className="room-resident-pills" aria-label={`Thành viên đang ở ${room.code}`}>
+              {residents.length ? residents.map((resident) => (
+                <Tag key={resident.user_id} className="room-resident-pill">
+                  <Avatar size={20}>{resident.full_name.slice(0, 1).toUpperCase()}</Avatar>
+                  <span>{resident.full_name}</span>
+                </Tag>
+              )) : <Typography.Text type="secondary" className="room-resident-empty">Chưa có người ở</Typography.Text>}
+            </div>
+          )}
         </Flex>
         {!cycle.isDue ? <div className="room-rent-not-due"><Typography.Text type="secondary">Chưa đến kỳ thu. Kỳ tiếp theo: {cycle.nextDue.format("MM/YYYY")}.</Typography.Text></div> : residents.length ? <div className="room-rent-member-list">{residents.map((resident) => {
           const settlementKey = `${room.id}:${resident.user_id}`;
@@ -445,11 +475,20 @@ export function ExpensesView({ organizationId, propertyId, onNotice, users, curr
   const [modalOpen, setModalOpen] = useState(false);
   const [editingExpense, setEditingExpense] = useState<ExpenseRecord | null>(null);
   const [saving, setSaving] = useState(false);
+  const [participantWeights, setParticipantWeights] = useState<Record<string, number>>({});
+  const [weightPopoverMemberId, setWeightPopoverMemberId] = useState<string | null>(null);
+  const [customWeightDraft, setCustomWeightDraft] = useState("");
   const [form] = Form.useForm<ExpenseFormValues>();
   const screens = Grid.useBreakpoint();
   const selectedParticipants = Form.useWatch("participant_ids", form) ?? [];
+  const watchedAmount = Form.useWatch("amount", form) ?? "";
   const expenseUsers = useMemo(() => chargeableMembers(users), [users]);
   const userMap = useMemo(() => new Map(expenseUsers.map((user) => [user.user_id, user])), [expenseUsers]);
+
+  const parsedDraftAmount = parseMoney(String(watchedAmount));
+  const totalDraftWeight = selectedParticipants.reduce((sum, id) => sum + (participantWeights[id] ?? 1), 0);
+  const hasCustomDraftWeights = selectedParticipants.some((id) => isCustomWeight(participantWeights[id] ?? 1));
+  const draftUnitShare = parsedDraftAmount > 0 && totalDraftWeight > 0 ? parsedDraftAmount / totalDraftWeight : 0;
 
   const loadExpenses = useCallback(async () => {
     if (!organizationId) return;
@@ -459,16 +498,30 @@ export function ExpensesView({ organizationId, propertyId, onNotice, users, curr
       return;
     }
     setLoading(true);
-    const { data, error } = await createClient().from("expenses")
-      .select("id, category, amount, expense_date, payer_member_id, status, reference_code, note, expense_member_participants(member_id, allocated_amount)")
+    const supabase = createClient();
+    let { data, error } = await supabase.from("expenses")
+      .select("id, category, amount, expense_date, payer_member_id, status, reference_code, note, expense_member_participants(member_id, allocated_amount, share_weight)")
       .eq("organization_id", organizationId)
       .eq("financial_period_id", financialPeriod.id)
       .order("expense_date", { ascending: false });
+    if (error && (error.code === "42703" || error.message.includes("share_weight"))) {
+      const fallback = await supabase.from("expenses")
+        .select("id, category, amount, expense_date, payer_member_id, status, reference_code, note, expense_member_participants(member_id, allocated_amount)")
+        .eq("organization_id", organizationId)
+        .eq("financial_period_id", financialPeriod.id)
+        .order("expense_date", { ascending: false });
+      data = fallback.data as typeof data;
+      error = fallback.error;
+    }
     if (error) onNotice("Không tải được chi phí. Hãy chạy migration 0006.");
     const normalized = ((data ?? []) as unknown as ExpenseRecord[]).map((expense) => ({
       ...expense,
       amount: Number(expense.amount),
-      expense_member_participants: (expense.expense_member_participants ?? []).map((participant) => ({ ...participant, allocated_amount: Number(participant.allocated_amount) })),
+      expense_member_participants: (expense.expense_member_participants ?? []).map((participant) => ({
+        ...participant,
+        allocated_amount: Number(participant.allocated_amount),
+        share_weight: Number(participant.share_weight ?? 1) || 1,
+      })),
     }));
     setExpenses(normalized);
     setLoading(false);
@@ -490,12 +543,22 @@ export function ExpensesView({ organizationId, propertyId, onNotice, users, curr
     const currentUser = expenseUsers.find((user) => user.email === currentUserEmail) ?? expenseUsers[0];
     const defaultExpenseDate = dayjs(periodStart).isSame(dayjs(), "month") ? dayjs() : dayjs(periodStart);
     setEditingExpense(null);
+    setParticipantWeights({});
+    setWeightPopoverMemberId(null);
     form.setFieldsValue({ category: "", amount: "", expense_date: defaultExpenseDate, payer_member_id: currentUser?.user_id, participant_ids: expenseUsers.map((user) => user.user_id), status: "completed", reference_code: "", note: "" });
     setModalOpen(true);
   }
 
   function openEdit(expense: ExpenseRecord) {
     setEditingExpense(expense);
+    const nextWeights: Record<string, number> = {};
+    for (const participant of expense.expense_member_participants) {
+      if (isCustomWeight(participant.share_weight)) {
+        nextWeights[participant.member_id] = participant.share_weight;
+      }
+    }
+    setParticipantWeights(nextWeights);
+    setWeightPopoverMemberId(null);
     form.setFieldsValue({
       category: expense.category,
       amount: expense.amount.toLocaleString("vi-VN"),
@@ -509,13 +572,44 @@ export function ExpensesView({ organizationId, propertyId, onNotice, users, curr
     setModalOpen(true);
   }
 
+  function toggleParticipant(memberId: string, checked: boolean) {
+    const nextIds = checked
+      ? Array.from(new Set([...selectedParticipants, memberId]))
+      : selectedParticipants.filter((id) => id !== memberId);
+    form.setFieldValue("participant_ids", nextIds);
+    if (!checked && weightPopoverMemberId === memberId) {
+      setWeightPopoverMemberId(null);
+    }
+  }
+
+  function setMemberWeight(memberId: string, nextWeight: number) {
+    setParticipantWeights((current) => {
+      const updated = { ...current };
+      if (!isCustomWeight(nextWeight)) delete updated[memberId];
+      else updated[memberId] = nextWeight;
+      return updated;
+    });
+    setWeightPopoverMemberId(null);
+  }
+
+  function applyCustomWeight(memberId: string) {
+    const parsed = parseWeightInput(customWeightDraft);
+    if (parsed === null) {
+      onNotice("Hệ số phải là số lớn hơn 0 (ví dụ: 0.5, 0.25, 1.5).");
+      return;
+    }
+    setMemberWeight(memberId, parsed);
+  }
+
   async function saveExpense(values: ExpenseFormValues) {
     const amount = parseMoney(values.amount);
     if (!amount || !values.participant_ids.length) return onNotice("Nhập số tiền và chọn ít nhất một thành viên.");
     if (!financialPeriod) return onNotice("Kỳ tài chính này chưa được tạo.");
     if (financialPeriod.status === "closed") return onNotice("Kỳ đã đóng nên không thể chỉnh sửa chi phí.");
     setSaving(true);
-    const { error } = await createClient().rpc("save_household_expense", {
+    const weightsPayload = Object.fromEntries(values.participant_ids.map((id) => [id, participantWeights[id] ?? 1]));
+    const hasCustomWeights = values.participant_ids.some((id) => isCustomWeight(participantWeights[id] ?? 1));
+    const baseRpcPayload = {
       target_expense_id: editingExpense?.id ?? null,
       target_property_id: propertyId,
       target_financial_period_id: financialPeriod.id,
@@ -527,10 +621,24 @@ export function ExpensesView({ organizationId, propertyId, onNotice, users, curr
       target_status: values.status,
       target_reference_code: values.reference_code?.trim() || null,
       target_note: values.note?.trim() || null,
+    };
+    const supabase = createClient();
+    let { error } = await supabase.rpc("save_household_expense", {
+      ...baseRpcPayload,
+      target_participant_weights: weightsPayload,
     });
+    if (error && (error.code === "PGRST202" || error.message.includes("target_participant_weights"))) {
+      if (hasCustomWeights) {
+        setSaving(false);
+        return onNotice("Cần chạy migration 0030_expense_participant_weights.sql trong Supabase để lưu hệ số chia.");
+      }
+      const fallback = await supabase.rpc("save_household_expense", baseRpcPayload);
+      error = fallback.error;
+    }
     setSaving(false);
     if (error) return onNotice(errorMessage(error, "Không thể lưu khoản chi."));
     setModalOpen(false);
+    setWeightPopoverMemberId(null);
     onNotice(editingExpense ? "Đã cập nhật khoản chi." : "Đã thêm khoản chi mới.");
     await loadExpenses();
   }
@@ -549,12 +657,39 @@ export function ExpensesView({ organizationId, propertyId, onNotice, users, curr
     { title: "Nội dung", dataIndex: "category", width: 220, render: (name: string, expense) => <div><Typography.Text strong>{name}</Typography.Text>{expense.reference_code && <Typography.Text type="secondary" className="cell-subtext">Mã: {expense.reference_code}</Typography.Text>}</div> },
     { title: "Tổng chi", dataIndex: "amount", width: 140, align: "right", render: (amount: number) => <Typography.Text strong>{vnd.format(amount)}</Typography.Text> },
     { title: "Người thanh toán", dataIndex: "payer_member_id", width: 155, render: (id: string) => userMap.get(id)?.full_name ?? "—" },
-    { title: "Người tham gia", width: 190, responsive: ["xxl"], render: (_, expense) => {
-      const names = expense.expense_member_participants.map((item) => userMap.get(item.member_id)?.full_name).filter((name): name is string => Boolean(name));
-      if (!names.length) return "—";
+    { title: "Người tham gia", width: 210, responsive: ["xxl"], render: (_, expense) => {
+      const items = expense.expense_member_participants
+        .map((item) => ({
+          id: item.member_id,
+          name: userMap.get(item.member_id)?.full_name,
+          weight: item.share_weight,
+          allocated: item.allocated_amount,
+        }))
+        .filter((item): item is { id: string; name: string; weight: number; allocated: number } => Boolean(item.name));
+      if (!items.length) return "—";
+      const totalWeight = items.reduce((sum, item) => sum + item.weight, 0);
+      const hasWeighted = items.some((item) => isCustomWeight(item.weight));
       return <Flex gap={4} wrap className="participant-preview">
-        {names.slice(0, 3).map((name) => <Tag key={name}>{name}</Tag>)}
-        {names.length > 3 && <Popover title={`${names.length} người tham gia`} content={<div className="participant-popover">{names.map((name) => <span key={name}>{name}</span>)}</div>}><Tag className="participant-more">+{names.length - 3}</Tag></Popover>}
+        {items.slice(0, 3).map((item) => (
+          <Tag key={item.id} className={isCustomWeight(item.weight) ? "participant-weighted-tag" : undefined}>
+            {isCustomWeight(item.weight) ? `${item.name} (${formatWeight(item.weight)}×)` : item.name}
+          </Tag>
+        ))}
+        {(items.length > 3 || hasWeighted) && (
+          <Popover
+            title={hasWeighted ? `${items.length} người · ${formatWeight(totalWeight)} phần` : `${items.length} người tham gia`}
+            content={<div className="participant-popover">
+              {items.map((item) => (
+                <div className="participant-popover-row" key={item.id}>
+                  <span>{item.name}{isCustomWeight(item.weight) ? ` (${formatWeight(item.weight)}×)` : ""}</span>
+                  <strong>{vnd.format(Math.round(item.allocated))}</strong>
+                </div>
+              ))}
+            </div>}
+          >
+            <Tag className="participant-more">{items.length > 3 ? `+${items.length - 3}` : `${formatWeight(totalWeight)} phần`}</Tag>
+          </Popover>
+        )}
       </Flex>;
     } },
     { title: "Trạng thái", dataIndex: "status", width: 115, render: (status: ExpenseRecord["status"]) => <Tag color={status === "completed" ? "success" : "warning"}>{status === "completed" ? "Hoàn thành" : "Chờ xử lý"}</Tag> },
@@ -587,7 +722,11 @@ export function ExpensesView({ organizationId, propertyId, onNotice, users, curr
         {screens.md === false ? (
           loading ? <Skeleton active paragraph={{ rows: 7 }} /> : filtered.length ? <div className="expense-mobile-list">
             {filtered.map((expense) => {
-              const participantNames = expense.expense_member_participants.map((item) => userMap.get(item.member_id)?.full_name).filter((name): name is string => Boolean(name));
+              const participantItems = expense.expense_member_participants
+                .map((item) => ({ id: item.member_id, name: userMap.get(item.member_id)?.full_name, weight: item.share_weight }))
+                .filter((item): item is { id: string; name: string; weight: number } => Boolean(item.name));
+              const totalWeight = participantItems.reduce((sum, item) => sum + item.weight, 0);
+              const hasWeighted = participantItems.some((item) => isCustomWeight(item.weight));
               return <Card size="small" className="expense-mobile-card" key={expense.id}>
                 <Flex justify="space-between" align="start" gap={10}>
                   <div className="expense-mobile-heading"><Typography.Text type="secondary">{dayjs(expense.expense_date).format("DD/MM/YYYY")}</Typography.Text><Typography.Text strong>{expense.category}</Typography.Text></div>
@@ -597,7 +736,18 @@ export function ExpensesView({ organizationId, propertyId, onNotice, users, curr
                 <div className="expense-mobile-details">
                   <span><Typography.Text type="secondary">Người thanh toán</Typography.Text><Typography.Text>{userMap.get(expense.payer_member_id ?? "")?.full_name ?? "—"}</Typography.Text></span>
                   <span><Typography.Text type="secondary">Mã tham chiếu</Typography.Text><Typography.Text>{expense.reference_code || "—"}</Typography.Text></span>
-                  <span className="expense-mobile-participants"><Typography.Text type="secondary">Người tham gia ({participantNames.length})</Typography.Text><Flex gap={4} wrap>{participantNames.length ? participantNames.map((name) => <Tag key={name}>{name}</Tag>) : <Typography.Text>—</Typography.Text>}</Flex></span>
+                  <span className="expense-mobile-participants">
+                    <Typography.Text type="secondary">
+                      Người tham gia ({participantItems.length}{hasWeighted ? ` · ${formatWeight(totalWeight)} phần` : ""})
+                    </Typography.Text>
+                    <Flex gap={4} wrap>
+                      {participantItems.length ? participantItems.map((item) => (
+                        <Tag key={item.id} className={isCustomWeight(item.weight) ? "participant-weighted-tag" : undefined}>
+                          {isCustomWeight(item.weight) ? `${item.name} (${formatWeight(item.weight)}×)` : item.name}
+                        </Tag>
+                      )) : <Typography.Text>—</Typography.Text>}
+                    </Flex>
+                  </span>
                   {expense.note && <span className="expense-mobile-note"><Typography.Text type="secondary">Ghi chú</Typography.Text><Typography.Text>{expense.note}</Typography.Text></span>}
                 </div>
                 {expenseActions(expense, true)}
@@ -608,7 +758,7 @@ export function ExpensesView({ organizationId, propertyId, onNotice, users, curr
         ) : <Table rowKey="id" loading={loading} columns={columns} dataSource={filtered} pagination={false} scroll={{ x: "max-content" }} locale={{ emptyText: <Empty description="Chưa có khoản chi nào" /> }} summary={() => filtered.length ? <Table.Summary.Row><Table.Summary.Cell index={0} colSpan={2} align="right">Tổng theo bộ lọc</Table.Summary.Cell><Table.Summary.Cell index={2} align="right"><Typography.Text strong>{vnd.format(filteredTotal)}</Typography.Text></Table.Summary.Cell><Table.Summary.Cell index={3} colSpan={screens.xxl ? 4 : 3} /></Table.Summary.Row> : null} />}
       </Card>
 
-      <Modal title={editingExpense ? "Chỉnh sửa chi phí" : "Thêm chi phí"} open={modalOpen} onCancel={() => setModalOpen(false)} footer={null} width={680} forceRender>
+      <Modal title={editingExpense ? "Chỉnh sửa chi phí" : "Thêm chi phí"} open={modalOpen} onCancel={() => { setWeightPopoverMemberId(null); setModalOpen(false); }} footer={null} width={680} forceRender>
         <Form form={form} layout="vertical" onFinish={saveExpense}>
           <Row gutter={12}>
             <Col xs={24} sm={14}><Form.Item name="category" label="Nội dung" rules={[{ required: true }]}><Input placeholder="Ví dụ: Tiền điện" /></Form.Item></Col>
@@ -619,8 +769,96 @@ export function ExpensesView({ organizationId, propertyId, onNotice, users, curr
             <Col xs={24} sm={12}><Form.Item name="status" label="Trạng thái" rules={[{ required: true }]}><Select options={[{ value: "completed", label: "Hoàn thành" }, { value: "pending", label: "Chờ xử lý" }]} /></Form.Item></Col>
           </Row>
           <Form.Item name="payer_member_id" label="Người thanh toán" rules={[{ required: true }]}><Select options={expenseUsers.map((user) => ({ value: user.user_id, label: `${user.full_name}${user.is_linked ? "" : " — chưa liên kết tài khoản"}` }))} /></Form.Item>
-          <div className="participant-field-heading"><Typography.Text strong><span className="required-mark">*</span> Người tham gia</Typography.Text><Button type="link" size="small" onClick={() => form.setFieldValue("participant_ids", selectedParticipants.length === expenseUsers.length ? [] : expenseUsers.map((user) => user.user_id))}>{selectedParticipants.length === expenseUsers.length ? "Bỏ chọn tất cả" : "Chọn tất cả"}</Button></div>
-          <Form.Item name="participant_ids" rules={[{ required: true, message: "Chọn ít nhất một người" }]} extra={`Đã chọn ${selectedParticipants.length}/${expenseUsers.length} người`}><Checkbox.Group className="participant-grid" options={expenseUsers.map((user) => ({ value: user.user_id, label: user.full_name }))} /></Form.Item>
+          <div className="participant-field-heading">
+            <Typography.Text strong><span className="required-mark">*</span> Người tham gia</Typography.Text>
+            <Space size={10}>
+              {hasCustomDraftWeights && <Button type="link" size="small" onClick={() => setParticipantWeights({})}>Đặt lại 1×</Button>}
+              <Button type="link" size="small" onClick={() => form.setFieldValue("participant_ids", selectedParticipants.length === expenseUsers.length ? [] : expenseUsers.map((user) => user.user_id))}>{selectedParticipants.length === expenseUsers.length ? "Bỏ chọn tất cả" : "Chọn tất cả"}</Button>
+            </Space>
+          </div>
+          <Form.Item
+            name="participant_ids"
+            rules={[{ required: true, message: "Chọn ít nhất một người" }]}
+            extra={
+              <div className="participant-summary-bar">
+                <span>
+                  Đã chọn {selectedParticipants.length}/{expenseUsers.length} người
+                  {hasCustomDraftWeights ? ` · Tổng ${formatWeight(totalDraftWeight)} phần` : ""}
+                  {draftUnitShare > 0 ? ` · ~${vnd.format(Math.round(draftUnitShare))}/${hasCustomDraftWeights ? "phần" : "người"}` : ""}
+                </span>
+              </div>
+            }
+          >
+            <div className="participant-grid">
+              {expenseUsers.map((user) => {
+                const isSelected = selectedParticipants.includes(user.user_id);
+                const weight = participantWeights[user.user_id] ?? 1;
+                const isCustom = isCustomWeight(weight);
+                const memberPreview = isSelected && draftUnitShare > 0 ? Math.round(draftUnitShare * weight) : 0;
+                return (
+                  <div className={`participant-item${isSelected ? " is-selected" : ""}`} key={user.user_id}>
+                    <Checkbox checked={isSelected} onChange={(event) => toggleParticipant(user.user_id, event.target.checked)}>
+                      {user.full_name}
+                    </Checkbox>
+                    {isSelected && (
+                      <Popover
+                        trigger="click"
+                        placement="topRight"
+                        open={weightPopoverMemberId === user.user_id}
+                        onOpenChange={(open) => {
+                          if (open) {
+                            setWeightPopoverMemberId(user.user_id);
+                            setCustomWeightDraft(String(weight));
+                          } else if (weightPopoverMemberId === user.user_id) {
+                            setWeightPopoverMemberId(null);
+                          }
+                        }}
+                        content={
+                          <div className="participant-weight-popover">
+                            <div className="participant-weight-popover-head">
+                              <Typography.Text strong>{user.full_name}</Typography.Text>
+                              {memberPreview > 0 && <Typography.Text type="secondary">~{vnd.format(memberPreview)}</Typography.Text>}
+                            </div>
+                            <div className="participant-weight-presets">
+                              {weightPresets.map((preset) => (
+                                <button
+                                  key={preset}
+                                  type="button"
+                                  className={`participant-weight-preset${Math.abs(weight - preset) < 0.001 ? " is-active" : ""}`}
+                                  onClick={() => setMemberWeight(user.user_id, preset)}
+                                >
+                                  {formatWeight(preset)}×
+                                </button>
+                              ))}
+                            </div>
+                            <div className="participant-weight-custom">
+                              <Input
+                                inputMode="decimal"
+                                value={customWeightDraft}
+                                onChange={(event) => setCustomWeightDraft(event.target.value)}
+                                onPressEnter={() => applyCustomWeight(user.user_id)}
+                                placeholder="VD: 0.5, 0.25, 1.5"
+                                aria-label={`Nhập hệ số cho ${user.full_name}`}
+                              />
+                              <Button type="primary" onClick={() => applyCustomWeight(user.user_id)}>Đặt</Button>
+                            </div>
+                          </div>
+                        }
+                      >
+                        <button
+                          type="button"
+                          className={`participant-weight-trigger${isCustom ? " is-custom" : ""}`}
+                          aria-label={`Chỉnh hệ số cho ${user.full_name}, hiện tại ${formatWeight(weight)} phần`}
+                        >
+                          {formatWeight(weight)}×
+                        </button>
+                      </Popover>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </Form.Item>
           <Row gutter={12}>
             <Col xs={24} sm={12}><Form.Item name="reference_code" label="Mã tham chiếu"><Input /></Form.Item></Col>
             <Col xs={24} sm={12}><Form.Item name="note" label="Ghi chú"><Input /></Form.Item></Col>
@@ -655,7 +893,7 @@ function usePeopleCosts(organizationId: string, propertyId: string, users: Organ
     ]);
     setError(expenseError || settlementError ? "Không tải được dữ liệu đối soát. Hãy kiểm tra kết nối và migration 0013." : "");
     if (expenseError || settlementError) onError?.("Không tải được dữ liệu đối soát. Hãy chạy migration 0013.");
-    const normalizedExpenses = ((expenseRows ?? []) as unknown as ExpenseRecord[]).map((expense) => ({ ...expense, amount: Number(expense.amount), expense_member_participants: (expense.expense_member_participants ?? []).map((item) => ({ ...item, allocated_amount: Number(item.allocated_amount) })) }));
+    const normalizedExpenses = ((expenseRows ?? []) as unknown as ExpenseRecord[]).map((expense) => ({ ...expense, amount: Number(expense.amount), expense_member_participants: (expense.expense_member_participants ?? []).map((item) => ({ ...item, allocated_amount: Number(item.allocated_amount), share_weight: Number(item.share_weight ?? 1) || 1 })) }));
     const paidMap = new Map(((settlementRows ?? []) as Settlement[]).map((item) => [item.member_id, item.is_settled]));
     setExpenses(normalizedExpenses);
     setPeople(chargeableMembers(users).map((user) => {

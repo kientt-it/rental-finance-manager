@@ -73,6 +73,9 @@ type AccountProfileForm = { username: string; full_name: string; phone?: string;
 
 const emptyData: DashboardData = { organization_id: "", property_id: "", property_name: "708 La Thành" };
 const money = new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND", maximumFractionDigits: 0 });
+function formatShareWeight(weight: number) {
+  return String(Math.round(weight * 100) / 100).replace(".", ",");
+}
 
 const menuItems = [
   { key: "Tổng quan", icon: <DashboardOutlined />, label: "Tổng quan" },
@@ -406,15 +409,25 @@ export default function Dashboard({ userId, userEmail, userName, avatarUrl }: { 
   async function exportFinancialPeriod(period: FinancialPeriod) {
     setPeriodSaving(true);
     const supabase = createClient();
-    const [{ data: expenseRows, error: expenseError }, { data: settlementRows, error: settlementError }] = await Promise.all([
+    const [initialExpenseResult, { data: settlementRows, error: settlementError }] = await Promise.all([
       supabase.from("expenses")
-        .select("id, category, amount, expense_date, payer_member_id, status, reference_code, note, expense_member_participants(member_id, allocated_amount)")
+        .select("id, category, amount, expense_date, payer_member_id, status, reference_code, note, expense_member_participants(member_id, allocated_amount, share_weight)")
         .eq("financial_period_id", period.id)
         .order("expense_date"),
       supabase.from("household_member_settlements")
         .select("member_id, is_settled")
         .eq("financial_period_id", period.id),
     ]);
+    let expenseRows = initialExpenseResult.data;
+    let expenseError = initialExpenseResult.error;
+    if (expenseError && (expenseError.code === "42703" || expenseError.message.includes("share_weight"))) {
+      const fallback = await supabase.from("expenses")
+        .select("id, category, amount, expense_date, payer_member_id, status, reference_code, note, expense_member_participants(member_id, allocated_amount)")
+        .eq("financial_period_id", period.id)
+        .order("expense_date");
+      expenseRows = fallback.data as typeof expenseRows;
+      expenseError = fallback.error;
+    }
     if (expenseError || settlementError) {
       setPeriodSaving(false);
       notify("Không tải được dữ liệu để xuất Excel.");
@@ -425,11 +438,15 @@ export default function Dashboard({ userId, userEmail, userName, avatarUrl }: { 
     const expenses = ((expenseRows ?? []) as Array<{
       category: string; amount: number; expense_date: string; payer_member_id: string | null;
       status: string; reference_code: string | null; note: string | null;
-      expense_member_participants: Array<{ member_id: string; allocated_amount: number }>;
+      expense_member_participants: Array<{ member_id: string; allocated_amount: number; share_weight?: number }>;
     }>).map((expense) => ({
       ...expense,
       amount: Number(expense.amount),
-      expense_member_participants: (expense.expense_member_participants ?? []).map((participant) => ({ ...participant, allocated_amount: Number(participant.allocated_amount) })),
+      expense_member_participants: (expense.expense_member_participants ?? []).map((participant) => ({
+        ...participant,
+        allocated_amount: Number(participant.allocated_amount),
+        share_weight: Number(participant.share_weight ?? 1) || 1,
+      })),
     }));
     const paidMap = new Map(((settlementRows ?? []) as Array<{ member_id: string; is_settled: boolean }>).map((settlement) => [settlement.member_id, settlement.is_settled]));
     const people = organizationUsers.filter((user) => user.role !== "admin").map((user) => {
@@ -445,7 +462,11 @@ export default function Dashboard({ userId, userEmail, userName, avatarUrl }: { 
         amount: expense.amount,
         expense_date: expense.expense_date,
         payer: nameByMember.get(expense.payer_member_id ?? "") ?? "—",
-        participants: expense.expense_member_participants.map((participant) => nameByMember.get(participant.member_id)).filter(Boolean).join(", "),
+        participants: expense.expense_member_participants.map((participant) => {
+          const name = nameByMember.get(participant.member_id);
+          if (!name) return "";
+          return Math.abs(participant.share_weight - 1) > 0.001 ? `${name} (${formatShareWeight(participant.share_weight)}×)` : name;
+        }).filter(Boolean).join(", "),
         status: expense.status === "completed" ? "Hoàn thành" : "Chờ xử lý",
         reference_code: expense.reference_code ?? "",
         note: expense.note ?? "",
@@ -936,7 +957,7 @@ function AdminManagementView({
   );
 }
 
-type PersonalExpenseParticipant = { member_id: string; allocated_amount: number };
+type PersonalExpenseParticipant = { member_id: string; allocated_amount: number; share_weight: number };
 type PersonalExpense = {
   id: string;
   category: string;
@@ -982,13 +1003,24 @@ function Overview({ organizationId, propertyId, currentMember, users, displayNam
       const supabase = createClient();
       const previousPeriodStart = dayjs(periodStart).subtract(1, "month").format("YYYY-MM-DD");
       const nextPeriodStart = dayjs(periodStart).add(1, "month").format("YYYY-MM-DD");
-      const { data: expenseRows, error: expenseError } = await supabase.from("expenses")
-        .select("id, category, amount, expense_date, payer_member_id, status, reference_code, expense_member_participants(member_id, allocated_amount)")
+      let { data: expenseRows, error: expenseError } = await supabase.from("expenses")
+        .select("id, category, amount, expense_date, payer_member_id, status, reference_code, expense_member_participants(member_id, allocated_amount, share_weight)")
         .eq("organization_id", organizationId)
         .eq("property_id", propertyId)
         .gte("expense_date", previousPeriodStart)
         .lt("expense_date", nextPeriodStart)
         .order("expense_date", { ascending: false });
+      if (expenseError && (expenseError.code === "42703" || expenseError.message.includes("share_weight"))) {
+        const fallback = await supabase.from("expenses")
+          .select("id, category, amount, expense_date, payer_member_id, status, reference_code, expense_member_participants(member_id, allocated_amount)")
+          .eq("organization_id", organizationId)
+          .eq("property_id", propertyId)
+          .gte("expense_date", previousPeriodStart)
+          .lt("expense_date", nextPeriodStart)
+          .order("expense_date", { ascending: false });
+        expenseRows = fallback.data as typeof expenseRows;
+        expenseError = fallback.error;
+      }
 
       let settlementRows: Array<{ member_id: string; is_settled: boolean }> = [];
       let settlementError: { message?: string } | null = null;
@@ -1014,6 +1046,7 @@ function Overview({ organizationId, propertyId, currentMember, users, displayNam
         expense_member_participants: (expense.expense_member_participants ?? []).map((participant) => ({
           ...participant,
           allocated_amount: Number(participant.allocated_amount),
+          share_weight: Number(participant.share_weight ?? 1) || 1,
         })),
       }));
       setExpenses(normalizedExpenses.filter((expense) => expense.expense_date >= periodStart));
@@ -1240,12 +1273,15 @@ function Overview({ organizationId, propertyId, currentMember, users, displayNam
               <div className="personal-expense-list">
                 <div className="personal-expense-header"><span>Khoản chi</span><span>Người thanh toán</span><span>Tổng chi</span><span>Phần của bạn</span><span>Trạng thái</span></div>
                 {participatingExpenses.map((expense) => {
-                  const personalShare = expense.expense_member_participants.find((participant) => participant.member_id === currentMember?.user_id)?.allocated_amount ?? 0;
+                  const ownParticipant = expense.expense_member_participants.find((participant) => participant.member_id === currentMember?.user_id);
+                  const personalShare = ownParticipant?.allocated_amount ?? 0;
+                  const ownWeight = ownParticipant?.share_weight ?? 1;
+                  const hasOwnCustomWeight = Math.abs(ownWeight - 1) > 0.001;
                   return <div className="personal-expense-row" key={expense.id}>
                     <div className="personal-expense-main"><Typography.Text strong>{expense.category}</Typography.Text><Typography.Text type="secondary">{new Intl.DateTimeFormat("vi-VN").format(new Date(`${expense.expense_date}T00:00:00`))}{expense.reference_code ? ` · Mã ${expense.reference_code}` : ""}</Typography.Text></div>
                     <div data-label="Người thanh toán"><Typography.Text>{memberMap.get(expense.payer_member_id ?? "") ?? "—"}</Typography.Text></div>
                     <div data-label="Tổng chi"><Typography.Text>{money.format(expense.amount)}</Typography.Text></div>
-                    <div data-label="Phần của bạn"><Typography.Text strong>{money.format(personalShare)}</Typography.Text></div>
+                    <div data-label="Phần của bạn"><span className="personal-share-value"><Typography.Text strong>{money.format(personalShare)}</Typography.Text>{hasOwnCustomWeight && <Tag className="participant-weighted-tag">{formatShareWeight(ownWeight)}×</Tag>}</span></div>
                     <div data-label="Trạng thái"><Tag color={expense.status === "completed" ? "success" : "warning"}>{expense.status === "completed" ? "Hoàn thành" : "Chờ xử lý"}</Tag></div>
                   </div>;
                 })}
