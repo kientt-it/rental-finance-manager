@@ -683,7 +683,7 @@ export default function Dashboard({ userId, userEmail, userName, avatarUrl }: { 
                   </Tag>
                   <span className="mobile-online-slot">{onlinePresenceButton}</span>
                 </Flex>
-                <Typography.Title level={2}>{activeTab}</Typography.Title>
+                <Typography.Title level={2}><span className="header-title-desktop">{activeTab}</span><span className="header-title-mobile">{activeTab === "Chi phí từng người" ? "Đối soát" : activeTab}</span></Typography.Title>
                 <Typography.Text className="page-subtitle">
                   {activeTab === "Tổng quan" ? "Theo dõi vận hành và tài chính tại một nơi" : data.property_name}
                 </Typography.Text>

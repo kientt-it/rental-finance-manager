@@ -1855,3 +1855,9 @@ body {
     padding-bottom: max(24px, env(safe-area-inset-bottom));
   }
 }
+
+@media (max-width: 767px) {
+  .header-title-desktop { display: none; }
+  .header-title-mobile { display: inline; }
+  .payment-qr-modal .ant-modal-footer .ant-btn { width: 100%; min-height: 44px; }
+}

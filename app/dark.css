@@ -296,6 +296,7 @@ html.dark {
 }
 
 @media (max-width: 767px) {
+  .dark .member-mobile-details,
   .dark .expense-mobile-amount,
   .dark .expense-mobile-total,
   .dark .people-cost-mobile-money > span,
@@ -307,7 +308,11 @@ html.dark {
     color: var(--brand-700);
   }
 
-  .dark .expense-mobile-actions {
+  .dark .expense-mobile-actions,
+  .dark .people-cost-mobile-bank,
+  .dark .mobile-record-card,
+  .dark .mobile-record-grid,
+  .dark .mobile-record-footer {
     border-color: var(--line);
   }
 }

@@ -553,7 +553,8 @@ select {
   overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 24px;
-  -image:
+  background-color: #0b553f;
+  background-image:
     radial-gradient(circle at 82% 10%, rgba(112, 211, 170, 0.19), transparent 30%),
     radial-gradient(circle at 12% 115%, rgba(92, 181, 145, 0.22), transparent 32%),
     linear-gradient(125deg, #0b3328 0%, #0b553f 58%, #087255 100%);
@@ -620,7 +621,8 @@ select {
   overflow: hidden;
   border-radius: 24px;
   color: #fff;
-  -image: radial-gradient(circle at 82% 0%, rgba(108, 209, 170, .24), transparent 34%), linear-gradient(135deg, #0b4839, #087a58);
+  background-color: #0b4839;
+  background-image: radial-gradient(circle at 82% 0%, rgba(108, 209, 170, .24), transparent 34%), linear-gradient(135deg, #0b4839, #087a58);
   box-shadow: 0 18px 42px rgba(12, 77, 59, .16);
 }
 
@@ -1406,10 +1408,12 @@ select {
   background: #edf8f3;
 }
 
+.ant-card.payment-banner,
 .payment-banner {
   overflow: hidden;
   border: 0;
-  -image: linear-gradient(125deg, #087a58, #164b3a);
+  background-color: #087a58 !important;
+  background-image: linear-gradient(125deg, #087a58, #164b3a) !important;
   color: #fff;
 }
 
@@ -1654,7 +1658,8 @@ select {
   place-items: center;
   padding: clamp(42px, 7vw, 100px);
   overflow: hidden;
-  -image:
+  background-color: #0b553f;
+  background-image:
     radial-gradient(circle at 85% 12%, rgba(255,255,255,.13), transparent 28%),
     radial-gradient(circle at 8% 88%, rgba(123,211,174,.19), transparent 28%),
     linear-gradient(145deg, #076e50, #123f32);
@@ -1677,7 +1682,7 @@ select {
 }
 
 .auth-kicker {
-  color: #bfe3d4 !important;
+  color: #d7f0e5 !important;
 }
 
 .auth-hero h1.ant-typography {
@@ -2598,3 +2603,5 @@ button.notification-item-content:disabled { cursor: default; }
   font-size: 14px;
   line-height: 1.55;
 }
+
+.header-title-mobile { display: none; }
