@@ -420,7 +420,7 @@ export default function Dashboard({ userId, userEmail, userName, avatarUrl }: { 
     ]);
     let expenseRows = initialExpenseResult.data;
     let expenseError = initialExpenseResult.error;
-    if (expenseError && (expenseError.code === "42703" || expenseError.message.includes("share_weight"))) {
+    if (expenseError && (expenseError.code === "42703" || expenseError.message?.includes("share_weight"))) {
       const fallback = await supabase.from("expenses")
         .select("id, category, amount, expense_date, payer_member_id, status, reference_code, note, expense_member_participants(member_id, allocated_amount)")
         .eq("financial_period_id", period.id)
@@ -1010,7 +1010,7 @@ function Overview({ organizationId, propertyId, currentMember, users, displayNam
         .gte("expense_date", previousPeriodStart)
         .lt("expense_date", nextPeriodStart)
         .order("expense_date", { ascending: false });
-      if (expenseError && (expenseError.code === "42703" || expenseError.message.includes("share_weight"))) {
+      if (expenseError && (expenseError.code === "42703" || expenseError.message?.includes("share_weight"))) {
         const fallback = await supabase.from("expenses")
           .select("id, category, amount, expense_date, payer_member_id, status, reference_code, expense_member_participants(member_id, allocated_amount)")
           .eq("organization_id", organizationId)

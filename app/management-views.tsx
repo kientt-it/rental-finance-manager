@@ -467,6 +467,119 @@ function RoomCard({ room, users, currentMemberId, compact = false, canManage = f
   );
 }
 
+function ParticipantWeightPicker({
+  value = [],
+  onChange,
+  users,
+  weights,
+  draftUnitShare,
+  popoverMemberId,
+  customWeightDraft,
+  onPopoverMemberChange,
+  onCustomWeightDraftChange,
+  onSetWeight,
+  onApplyCustomWeight,
+}: {
+  value?: string[];
+  onChange?: (nextIds: string[]) => void;
+  users: OrganizationUser[];
+  weights: Record<string, number>;
+  draftUnitShare: number;
+  popoverMemberId: string | null;
+  customWeightDraft: string;
+  onPopoverMemberChange: (memberId: string | null, initialDraft?: string) => void;
+  onCustomWeightDraftChange: (value: string) => void;
+  onSetWeight: (memberId: string, weight: number) => void;
+  onApplyCustomWeight: (memberId: string) => void;
+}) {
+  const selectedIds = Array.isArray(value) ? value : [];
+
+  function handleToggle(memberId: string, checked: boolean) {
+    const nextIds = checked
+      ? Array.from(new Set([...selectedIds, memberId]))
+      : selectedIds.filter((id) => id !== memberId);
+    onChange?.(nextIds);
+    if (!checked && popoverMemberId === memberId) {
+      onPopoverMemberChange(null);
+    }
+  }
+
+  return (
+    <div className="participant-grid">
+      {users.map((user) => {
+        const isSelected = selectedIds.includes(user.user_id);
+        const weight = weights[user.user_id] ?? 1;
+        const isCustom = isCustomWeight(weight);
+        const memberPreview = isSelected && draftUnitShare > 0 ? Math.round(draftUnitShare * weight) : 0;
+        return (
+          <div className={`participant-item${isSelected ? " is-selected" : ""}`} key={user.user_id}>
+            <Checkbox checked={isSelected} onChange={(event) => handleToggle(user.user_id, event.target.checked)}>
+              {user.full_name}
+            </Checkbox>
+            {isSelected && (
+              <Popover
+                trigger="click"
+                placement="topRight"
+                open={popoverMemberId === user.user_id}
+                onOpenChange={(open) => {
+                  if (open) {
+                    onPopoverMemberChange(user.user_id, String(weight));
+                  } else if (popoverMemberId === user.user_id) {
+                    onPopoverMemberChange(null);
+                  }
+                }}
+                content={
+                  <div className="participant-weight-popover">
+                    <div className="participant-weight-popover-head">
+                      <Typography.Text strong>{user.full_name}</Typography.Text>
+                      {memberPreview > 0 && <Typography.Text type="secondary">~{vnd.format(memberPreview)}</Typography.Text>}
+                    </div>
+                    <div className="participant-weight-presets">
+                      {weightPresets.map((preset) => (
+                        <button
+                          key={preset}
+                          type="button"
+                          className={`participant-weight-preset${Math.abs(weight - preset) < 0.001 ? " is-active" : ""}`}
+                          onClick={() => onSetWeight(user.user_id, preset)}
+                        >
+                          {formatWeight(preset)}×
+                        </button>
+                      ))}
+                    </div>
+                    <div className="participant-weight-custom">
+                      <Input
+                        inputMode="decimal"
+                        value={customWeightDraft}
+                        onChange={(event) => onCustomWeightDraftChange(event.target.value)}
+                        onPressEnter={(event) => {
+                          event.preventDefault();
+                          event.stopPropagation();
+                          onApplyCustomWeight(user.user_id);
+                        }}
+                        placeholder="VD: 0.5, 0.25, 1.5"
+                        aria-label={`Nhập hệ số cho ${user.full_name}`}
+                      />
+                      <Button type="primary" onClick={() => onApplyCustomWeight(user.user_id)}>Đặt</Button>
+                    </div>
+                  </div>
+                }
+              >
+                <button
+                  type="button"
+                  className={`participant-weight-trigger${isCustom ? " is-custom" : ""}`}
+                  aria-label={`Chỉnh hệ số cho ${user.full_name}, hiện tại ${formatWeight(weight)} phần`}
+                >
+                  {formatWeight(weight)}×
+                </button>
+              </Popover>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 export function ExpensesView({ organizationId, propertyId, onNotice, users, currentUserEmail, financialPeriod, periodStart }: SharedProps & PeriodProps & { users: OrganizationUser[]; currentUserEmail: string }) {
   const [expenses, setExpenses] = useState<ExpenseRecord[]>([]);
   const [loading, setLoading] = useState(true);
@@ -480,7 +593,8 @@ export function ExpensesView({ organizationId, propertyId, onNotice, users, curr
   const [customWeightDraft, setCustomWeightDraft] = useState("");
   const [form] = Form.useForm<ExpenseFormValues>();
   const screens = Grid.useBreakpoint();
-  const selectedParticipants = Form.useWatch("participant_ids", form) ?? [];
+  const watchedParticipants = Form.useWatch("participant_ids", form);
+  const selectedParticipants = Array.isArray(watchedParticipants) ? watchedParticipants : [];
   const watchedAmount = Form.useWatch("amount", form) ?? "";
   const expenseUsers = useMemo(() => chargeableMembers(users), [users]);
   const userMap = useMemo(() => new Map(expenseUsers.map((user) => [user.user_id, user])), [expenseUsers]);
@@ -504,7 +618,7 @@ export function ExpensesView({ organizationId, propertyId, onNotice, users, curr
       .eq("organization_id", organizationId)
       .eq("financial_period_id", financialPeriod.id)
       .order("expense_date", { ascending: false });
-    if (error && (error.code === "42703" || error.message.includes("share_weight"))) {
+    if (error && (error.code === "42703" || error.message?.includes("share_weight"))) {
       const fallback = await supabase.from("expenses")
         .select("id, category, amount, expense_date, payer_member_id, status, reference_code, note, expense_member_participants(member_id, allocated_amount)")
         .eq("organization_id", organizationId)
@@ -572,13 +686,10 @@ export function ExpensesView({ organizationId, propertyId, onNotice, users, curr
     setModalOpen(true);
   }
 
-  function toggleParticipant(memberId: string, checked: boolean) {
-    const nextIds = checked
-      ? Array.from(new Set([...selectedParticipants, memberId]))
-      : selectedParticipants.filter((id) => id !== memberId);
-    form.setFieldValue("participant_ids", nextIds);
-    if (!checked && weightPopoverMemberId === memberId) {
-      setWeightPopoverMemberId(null);
+  function handlePopoverMemberChange(memberId: string | null, initialDraft?: string) {
+    setWeightPopoverMemberId(memberId);
+    if (memberId && initialDraft !== undefined) {
+      setCustomWeightDraft(initialDraft);
     }
   }
 
@@ -627,7 +738,7 @@ export function ExpensesView({ organizationId, propertyId, onNotice, users, curr
       ...baseRpcPayload,
       target_participant_weights: weightsPayload,
     });
-    if (error && (error.code === "PGRST202" || error.message.includes("target_participant_weights"))) {
+    if (error && (error.code === "PGRST202" || error.message?.includes("target_participant_weights"))) {
       if (hasCustomWeights) {
         setSaving(false);
         return onNotice("Cần chạy migration 0030_expense_participant_weights.sql trong Supabase để lưu hệ số chia.");
@@ -789,75 +900,17 @@ export function ExpensesView({ organizationId, propertyId, onNotice, users, curr
               </div>
             }
           >
-            <div className="participant-grid">
-              {expenseUsers.map((user) => {
-                const isSelected = selectedParticipants.includes(user.user_id);
-                const weight = participantWeights[user.user_id] ?? 1;
-                const isCustom = isCustomWeight(weight);
-                const memberPreview = isSelected && draftUnitShare > 0 ? Math.round(draftUnitShare * weight) : 0;
-                return (
-                  <div className={`participant-item${isSelected ? " is-selected" : ""}`} key={user.user_id}>
-                    <Checkbox checked={isSelected} onChange={(event) => toggleParticipant(user.user_id, event.target.checked)}>
-                      {user.full_name}
-                    </Checkbox>
-                    {isSelected && (
-                      <Popover
-                        trigger="click"
-                        placement="topRight"
-                        open={weightPopoverMemberId === user.user_id}
-                        onOpenChange={(open) => {
-                          if (open) {
-                            setWeightPopoverMemberId(user.user_id);
-                            setCustomWeightDraft(String(weight));
-                          } else if (weightPopoverMemberId === user.user_id) {
-                            setWeightPopoverMemberId(null);
-                          }
-                        }}
-                        content={
-                          <div className="participant-weight-popover">
-                            <div className="participant-weight-popover-head">
-                              <Typography.Text strong>{user.full_name}</Typography.Text>
-                              {memberPreview > 0 && <Typography.Text type="secondary">~{vnd.format(memberPreview)}</Typography.Text>}
-                            </div>
-                            <div className="participant-weight-presets">
-                              {weightPresets.map((preset) => (
-                                <button
-                                  key={preset}
-                                  type="button"
-                                  className={`participant-weight-preset${Math.abs(weight - preset) < 0.001 ? " is-active" : ""}`}
-                                  onClick={() => setMemberWeight(user.user_id, preset)}
-                                >
-                                  {formatWeight(preset)}×
-                                </button>
-                              ))}
-                            </div>
-                            <div className="participant-weight-custom">
-                              <Input
-                                inputMode="decimal"
-                                value={customWeightDraft}
-                                onChange={(event) => setCustomWeightDraft(event.target.value)}
-                                onPressEnter={() => applyCustomWeight(user.user_id)}
-                                placeholder="VD: 0.5, 0.25, 1.5"
-                                aria-label={`Nhập hệ số cho ${user.full_name}`}
-                              />
-                              <Button type="primary" onClick={() => applyCustomWeight(user.user_id)}>Đặt</Button>
-                            </div>
-                          </div>
-                        }
-                      >
-                        <button
-                          type="button"
-                          className={`participant-weight-trigger${isCustom ? " is-custom" : ""}`}
-                          aria-label={`Chỉnh hệ số cho ${user.full_name}, hiện tại ${formatWeight(weight)} phần`}
-                        >
-                          {formatWeight(weight)}×
-                        </button>
-                      </Popover>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
+            <ParticipantWeightPicker
+              users={expenseUsers}
+              weights={participantWeights}
+              draftUnitShare={draftUnitShare}
+              popoverMemberId={weightPopoverMemberId}
+              customWeightDraft={customWeightDraft}
+              onPopoverMemberChange={handlePopoverMemberChange}
+              onCustomWeightDraftChange={setCustomWeightDraft}
+              onSetWeight={setMemberWeight}
+              onApplyCustomWeight={applyCustomWeight}
+            />
           </Form.Item>
           <Row gutter={12}>
             <Col xs={24} sm={12}><Form.Item name="reference_code" label="Mã tham chiếu"><Input /></Form.Item></Col>
