@@ -3,26 +3,60 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#087a58" />
+    <meta name="theme-color" content="#f3f7f5" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0b1510" media="(prefers-color-scheme: dark)" />
     <title>Mất kết nối | 708 La Thành</title>
     <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #f3f7f5;
+        --surface: #ffffff;
+        --ink: #10271f;
+        --muted: #5f736a;
+        --line: #e2e9e5;
+        --primary: #087a58;
+        --primary-hover: #086b4d;
+        --primary-fg: #ffffff;
+        --shadow: 0 18px 48px rgba(28, 61, 47, 0.08);
+      }
+
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0b1510;
+          --surface: #15231b;
+          --ink: #eaf4ed;
+          --muted: #abc1b2;
+          --line: rgba(210, 239, 221, 0.16);
+          --primary: #65d6a3;
+          --primary-hover: #83e4b5;
+          --primary-fg: #092018;
+          --shadow: 0 18px 48px rgba(0, 0, 0, 0.35);
+        }
+      }
+
       * { box-sizing: border-box; }
-      html, body { min-height: 100%; margin: 0; }
+      html, body { min-height: 100dvh; margin: 0; }
       body {
         display: grid;
         place-items: center;
-        padding: 24px;
-        background: #f3f7f5;
-        color: #10271f;
-        font-family: "Segoe UI Variable Text", "Segoe UI", Arial, sans-serif;
+        padding:
+          max(24px, env(safe-area-inset-top))
+          max(16px, env(safe-area-inset-right))
+          max(24px, env(safe-area-inset-bottom))
+          max(16px, env(safe-area-inset-left));
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Segoe UI Variable Text", "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
+        -webkit-font-smoothing: antialiased;
+        overscroll-behavior-y: contain;
       }
       main {
         width: min(440px, 100%);
-        padding: 32px;
-        border: 1px solid #e2e9e5;
+        padding: 28px 24px;
+        border: 1px solid var(--line);
         border-radius: 20px;
-        background: #fff;
-        box-shadow: 0 18px 48px rgba(28, 61, 47, .09);
+        background: var(--surface);
+        box-shadow: var(--shadow);
         text-align: center;
       }
       .brand {
@@ -31,24 +65,44 @@
         height: 56px;
         margin: 0 auto 20px;
         place-items: center;
-        border-radius: 17px;
-        background: linear-gradient(145deg, #07936a, #086748);
-        color: #fff;
+        border-radius: 16px;
+        background-color: #086b4d;
+        background-image: linear-gradient(145deg, #087a58, #086748);
+        color: #ffffff;
         font-size: 17px;
         font-weight: 800;
       }
-      h1 { margin: 0 0 10px; font-size: 26px; }
-      p { margin: 0 0 24px; color: #5f736a; font-size: 16px; line-height: 1.6; }
+      h1 {
+        margin: 0 0 10px;
+        font-size: 24px;
+        line-height: 1.25;
+        text-wrap: balance;
+      }
+      p {
+        margin: 0 0 24px;
+        color: var(--muted);
+        font-size: 15px;
+        line-height: 1.6;
+        text-wrap: pretty;
+      }
       button {
         min-height: 44px;
-        padding: 0 20px;
+        padding: 0 22px;
         border: 0;
-        border-radius: 11px;
-        background: #087a58;
-        color: #fff;
+        border-radius: 12px;
+        background: var(--primary);
+        color: var(--primary-fg);
         font: inherit;
+        font-size: 15px;
         font-weight: 700;
         cursor: pointer;
+        touch-action: manipulation;
+        transition: background-color 150ms ease;
+      }
+      button:hover { background: var(--primary-hover); }
+      button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+      @media (max-width: 767px) {
+        main { box-shadow: none; }
       }
     </style>
   </head>

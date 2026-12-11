@@ -1,4 +1,4 @@
-const CACHE_NAME = "708-la-thanh-static-v1";
+const CACHE_NAME = "708-la-thanh-static-v2";
 const PRECACHE_URLS = [
   "/offline.html",
   "/icons/icon-192.png",
@@ -8,7 +8,12 @@ const PRECACHE_URLS = [
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(PRECACHE_URLS)));
-  self.skipWaiting();
+});
+
+self.addEventListener("message", (event) => {
+  if (event.data && event.data.type === "SKIP_WAITING") {
+    self.skipWaiting();
+  }
 });
 
 self.addEventListener("activate", (event) => {

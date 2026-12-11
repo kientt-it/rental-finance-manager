@@ -6,6 +6,7 @@
   --ink-950: #10271f;
   --ink-700: #375348;
   --ink-500: #5f736a;
+  --brand-primary: #087a58;
   --brand-700: #086b4d;
   --brand-600: #0a8060;
   --brand-100: #dff3ea;
@@ -20,6 +21,14 @@ html,
 body {
   min-height: 100%;
   margin: 0;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: contain;
+}
+
+button,
+a,
+[role="button"] {
+  touch-action: manipulation;
 }
 
 body {
@@ -220,7 +229,7 @@ select {
 }
 
 .admin-qr-hint {
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .qr-payment-info {
@@ -265,13 +274,13 @@ select {
 }
 
 .account-copy .ant-typography:last-child {
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .account-copy .ant-tag {
   width: max-content;
   margin: 3px 0;
-  font-size: 9px;
+  font-size: 12px;
 }
 
 .dashboard-content {
@@ -322,7 +331,7 @@ select {
 .banner-eyebrow,
 .auth-kicker {
   color: #557168 !important;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.12em;
 }
@@ -541,7 +550,7 @@ select {
   overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 24px;
-  background:
+  -image:
     radial-gradient(circle at 82% 10%, rgba(112, 211, 170, 0.19), transparent 30%),
     radial-gradient(circle at 12% 115%, rgba(92, 181, 145, 0.22), transparent 32%),
     linear-gradient(125deg, #0b3328 0%, #0b553f 58%, #087255 100%);
@@ -571,7 +580,7 @@ select {
   display: block;
   margin-bottom: 12px;
   color: #9fdcc5;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.16em;
 }
@@ -608,7 +617,7 @@ select {
   overflow: hidden;
   border-radius: 24px;
   color: #fff;
-  background: radial-gradient(circle at 82% 0%, rgba(108, 209, 170, .24), transparent 34%), linear-gradient(135deg, #0b4839, #087a58);
+  -image: radial-gradient(circle at 82% 0%, rgba(108, 209, 170, .24), transparent 34%), linear-gradient(135deg, #0b4839, #087a58);
   box-shadow: 0 18px 42px rgba(12, 77, 59, .16);
 }
 
@@ -638,7 +647,7 @@ select {
 
 .personal-balance-card span {
   color: #c9e8dc;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: .12em;
 }
@@ -701,7 +710,7 @@ select {
   border-radius: 12px;
   color: #61736c;
   background: #f5f8f6;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
 }
 
@@ -790,7 +799,7 @@ select {
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.07);
   color: #dcece6;
-  font-size: 11px;
+  font-size: 12px;
   backdrop-filter: blur(8px);
 }
 
@@ -822,7 +831,7 @@ select {
 
 .hero-balance-label {
   color: #acd8c7;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.14em;
 }
@@ -837,7 +846,7 @@ select {
 
 .hero-balance-note {
   color: #cde4db;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .hero-balance-note.negative {
@@ -881,7 +890,7 @@ select {
 }
 
 .overview-section-heading .ant-typography-secondary {
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .summary-card {
@@ -1016,7 +1025,7 @@ select {
 }
 
 .quick-card .ant-flex > div .ant-typography:last-child {
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .quick-card .ant-flex > div .ant-typography:first-child {
@@ -1062,7 +1071,7 @@ select {
 .card-title-note {
   display: block;
   margin-top: 3px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 400;
 }
 
@@ -1078,7 +1087,7 @@ select {
 .cashflow-caption {
   display: block;
   margin-top: 3px;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .cashflow-progress {
@@ -1103,7 +1112,7 @@ select {
 }
 
 .room-balance .ant-typography {
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .view-actions {
@@ -1140,7 +1149,7 @@ select {
 
 .room-rent span {
   color: #79857f;
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .resident-list {
@@ -1161,7 +1170,7 @@ select {
 .resident-list .ant-avatar {
   background: #087a58;
   color: #fff;
-  font-size: 9px;
+  font-size: 12px;
 }
 
 .room-rent-settlement {
@@ -1236,7 +1245,7 @@ select {
   flex: 0 0 auto;
   background: #e9f5ef;
   color: #087a58;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
 }
 
@@ -1254,7 +1263,7 @@ select {
 .room-card-meta {
   padding-top: 12px;
   border-top: 1px solid #edf1ef;
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .floor-board {
@@ -1280,7 +1289,7 @@ select {
 
 .floor-number .ant-typography {
   color: #c2d8ce;
-  font-size: 9px;
+  font-size: 12px;
   letter-spacing: 0.13em;
 }
 
@@ -1322,7 +1331,7 @@ select {
 
 .utility-card span {
   color: #7d8a84;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 400;
 }
 
@@ -1346,7 +1355,7 @@ select {
 .cell-subtext {
   display: block;
   margin-top: 3px;
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .cell-subtext.ellipsis {
@@ -1397,7 +1406,7 @@ select {
 .payment-banner {
   overflow: hidden;
   border: 0;
-  background: linear-gradient(125deg, #087a58, #164b3a);
+  -image: linear-gradient(125deg, #087a58, #164b3a);
   color: #fff;
 }
 
@@ -1642,7 +1651,7 @@ select {
   place-items: center;
   padding: clamp(42px, 7vw, 100px);
   overflow: hidden;
-  background:
+  -image:
     radial-gradient(circle at 85% 12%, rgba(255,255,255,.13), transparent 28%),
     radial-gradient(circle at 8% 88%, rgba(123,211,174,.19), transparent 28%),
     linear-gradient(145deg, #076e50, #123f32);
@@ -1864,9 +1873,9 @@ select {
 }
 
 .auth-google-button:hover {
-  border-color: #8b9b94 !important;
-  background: #fafcfb !important;
-  color: #10271f !important;
+  border-color: #cbd5d0 !important;
+  background: var(--surface-soft) !important;
+  color: var(--ink-950) !important;
 }
 
 .google-mark {
@@ -1880,7 +1889,7 @@ select {
   align-items: center;
   gap: 12px;
   margin: 17px 0;
-  color: #8a9891;
+  color: var(--ink-500);
   font-size: 12px;
 }
 
@@ -2168,7 +2177,7 @@ select {
   .auth-trust-note {
     margin-top: 18px;
     padding-top: 16px;
-    font-size: 11px;
+    font-size: 12px;
   }
 }
 
@@ -2295,7 +2304,7 @@ select {
   margin-top: 2px;
   font-size: 12px;
 }
-.notification-swipe-hint { display: none; margin-top: 2px; font-size: 11px; }
+.notification-swipe-hint { display: none; margin-top: 2px; font-size: 12px; }
 
 .notification-loading { display: grid; min-height: 220px; place-items: center; }
 .notification-list { display: grid; }
@@ -2528,4 +2537,61 @@ button.notification-item-content:disabled { cursor: default; }
   .report-kpi-icon { top: 12px; right: 10px; }
   .report-member-detail .ant-card-body > div { grid-template-columns: minmax(0, 1fr); gap: 4px; }
   .report-member-detail .ant-card-body strong { justify-self: end; }
+}
+
+
+/* PWA status bar, responsive header slots, and mobile bottom nav defaults */
+.pwa-status-bar {
+  position: sticky;
+  top: 0;
+  z-index: 120;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: max(8px, env(safe-area-inset-top)) 16px 8px;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.pwa-status-bar.is-offline {
+  background: #fff4e5;
+  border-bottom-color: #f3d2a6;
+  color: #7a470e;
+}
+
+.pwa-status-bar.is-update {
+  background: #e9f5ef;
+  border-bottom-color: #c5e3d6;
+  color: var(--ink-950);
+}
+
+.mobile-online-slot {
+  display: none;
+}
+
+.desktop-online-slot {
+  display: inline-flex;
+}
+
+.mobile-bottom-nav {
+  display: none;
+}
+
+.personal-qr-buttons {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.pwa-ios-steps ol {
+  margin: 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 10px;
+  font-size: 14px;
+  line-height: 1.55;
 }

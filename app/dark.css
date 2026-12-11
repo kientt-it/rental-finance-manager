@@ -3,6 +3,7 @@ html.dark {
   --ink-950: #eaf4ed;
   --ink-700: #c5d8cb;
   --ink-500: #abc1b2;
+  --brand-primary: #65d6a3;
   --brand-700: #83e4b5;
   --brand-600: #65d6a3;
   --brand-100: rgba(101, 214, 163, 0.14);
@@ -276,13 +277,18 @@ html.dark {
 }
 
 .dark .auth-google-button:hover {
-  border-color: rgba(101, 214, 163, 0.5) !important;
-  background: rgba(232, 255, 239, 0.07) !important;
+  border-color: var(--line) !important;
+  background: rgba(232, 255, 239, 0.09) !important;
   color: var(--ink-950) !important;
 }
 
+.dark .auth-divider::before,
 .dark .auth-divider::after {
   background: var(--line);
+}
+
+.dark .auth-trust-note {
+  border-top-color: var(--line);
 }
 
 .dark .email-preview-body {
@@ -313,4 +319,70 @@ html.dark {
 .dark .report-due-table th { background: var(--surface-soft); }
 @media (max-width: 767px) {
   .dark .report-filter-member { border: 0; background: transparent; }
+
+  .dark .page-header {
+    border-color: var(--line);
+    background: rgba(21, 35, 27, 0.94);
+  }
+}
+
+.dark .pwa-status-bar.is-offline {
+  background: #3a2914;
+  border-bottom-color: rgba(240, 184, 107, 0.35);
+  color: #f8d8a8;
+}
+
+.dark .pwa-status-bar.is-update {
+  background: #132c20;
+  border-bottom-color: rgba(101, 214, 163, 0.3);
+  color: var(--ink-950);
+}
+
+.dark .mobile-bottom-nav {
+  border-top-color: var(--line);
+  background: rgba(21, 35, 27, 0.96);
+}
+
+.dark .mobile-bottom-nav-item {
+  color: var(--ink-500);
+}
+
+.dark .mobile-bottom-nav-item.is-active {
+  color: var(--brand-primary);
+}
+
+.dark .mobile-bottom-nav-item:active {
+  background: rgba(232, 255, 239, 0.07);
+}
+
+.dark .mobile-more-sheet .ant-drawer-content {
+  background: var(--surface) !important;
+  border-top: 1px solid var(--line);
+}
+
+.dark .mobile-sheet-item {
+  color: var(--ink-950);
+}
+
+.dark .mobile-sheet-item:hover,
+.dark .mobile-sheet-item:active {
+  background: rgba(232, 255, 239, 0.08);
+}
+
+.dark .mobile-sheet-item.is-active {
+  background: rgba(101, 214, 163, 0.14);
+  color: var(--brand-700);
+}
+
+.dark .mobile-sheet-item.is-danger {
+  color: #ed8179;
+}
+
+.dark .mobile-sheet-item.is-danger:hover,
+.dark .mobile-sheet-item.is-danger:active {
+  background: rgba(237, 129, 121, 0.14);
+}
+
+.dark .mobile-sheet-divider {
+  background: var(--line);
 }

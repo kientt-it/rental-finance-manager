@@ -36,7 +36,18 @@ export default function AntdProvider({ children }: { children: React.ReactNode }
   }, []);
 
   useEffect(() => {
-    if (mounted) document.documentElement.classList.toggle("dark", resolvedTheme === "dark");
+    if (!mounted) return;
+    const isDark = resolvedTheme === "dark";
+    document.documentElement.classList.toggle("dark", isDark);
+    const themeColor = isDark ? "#15231b" : "#ffffff";
+    let dynamicMeta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"][data-dynamic="true"]');
+    if (!dynamicMeta) {
+      dynamicMeta = document.createElement("meta");
+      dynamicMeta.name = "theme-color";
+      dynamicMeta.dataset.dynamic = "true";
+      document.head.appendChild(dynamicMeta);
+    }
+    dynamicMeta.content = themeColor;
   }, [mounted, resolvedTheme]);
   if (!mounted) return <div className="app-boot" suppressHydrationWarning />;
 
@@ -54,8 +65,8 @@ export default function AntdProvider({ children }: { children: React.ReactNode }
           colorWarning: dark ? "#f0b86b" : "#d97706",
           colorError: dark ? "#ed8179" : "#c2413a",
           colorText: dark ? "#eaf4ed" : "#10271f",
-          colorTextSecondary: dark ? "#abc1b2" : "#71837b",
-          colorTextPlaceholder: dark ? "#a9c1b1" : "#a3afa8",
+          colorTextSecondary: dark ? "#abc1b2" : "#5f736a",
+          colorTextPlaceholder: dark ? "#a9c1b1" : "#5f736a",
           colorTextLightSolid: dark ? "#092018" : "#ffffff",
           colorBgBase: dark ? "#0b1510" : "#ffffff",
           colorBgLayout: dark ? "#0b1510" : "#f3f7f5",

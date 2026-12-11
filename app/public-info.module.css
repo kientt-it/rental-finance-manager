@@ -1,6 +1,10 @@
 .shell {
   min-height: 100dvh;
-  padding: 24px;
+  padding:
+    max(24px, env(safe-area-inset-top))
+    max(24px, env(safe-area-inset-right))
+    max(24px, env(safe-area-inset-bottom))
+    max(24px, env(safe-area-inset-left));
   background: var(--surface-soft);
   color: var(--ink-950);
 }
@@ -38,10 +42,9 @@
 
 .shell a:focus-visible,
 .loginLinks a:focus-visible {
-  outline: none;
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 4px;
+  outline: 2px solid var(--brand-700);
+  outline-offset: 2px;
+  border-radius: 4px;
 }
 
 .signIn {
@@ -194,7 +197,11 @@
 
 @media (max-width: 600px) {
   .shell {
-    padding: 16px;
+    padding:
+      max(16px, env(safe-area-inset-top))
+      max(16px, env(safe-area-inset-right))
+      max(20px, env(safe-area-inset-bottom))
+      max(16px, env(safe-area-inset-left));
   }
 
   .article {

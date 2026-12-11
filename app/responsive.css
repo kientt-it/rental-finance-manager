@@ -115,7 +115,7 @@ body {
   .summary-card .ant-statistic-title {
     min-height: 28px;
     margin-bottom: 4px;
-    font-size: 10px;
+    font-size: 12px;
     line-height: 1.35;
   }
 
@@ -127,7 +127,7 @@ body {
   }
 
   .summary-card > .ant-card-body > .ant-typography {
-    font-size: 9px;
+    font-size: 12px;
     line-height: 1.35;
   }
 
@@ -395,7 +395,7 @@ body {
     min-height: 27px;
     margin-bottom: 3px;
     padding-right: 2px;
-    font-size: 10px;
+    font-size: 12px;
   }
 
   .summary-card .ant-statistic-content {
@@ -403,7 +403,7 @@ body {
   }
 
   .summary-card > .ant-card-body > .ant-typography {
-    font-size: 9px;
+    font-size: 12px;
   }
 
   .metric-icon {
@@ -598,7 +598,7 @@ body {
 
   .table-note .ant-alert-message,
   .table-note .ant-alert-description {
-    font-size: 10px;
+    font-size: 12px;
   }
 
   .payment-banner .ant-card-body {
@@ -622,7 +622,7 @@ body {
 
   .payment-banner p.ant-typography {
     max-width: 230px;
-    font-size: 10px;
+    font-size: 12px;
   }
 
   .payment-progress .ant-progress {
@@ -631,7 +631,7 @@ body {
   }
 
   .payment-progress {
-    font-size: 11px;
+    font-size: 12px;
   }
 
   .payment-progress .ant-progress-text,
@@ -640,7 +640,7 @@ body {
   }
 
   .payment-progress > span {
-    font-size: 11px;
+    font-size: 12px;
   }
 
   .overview-room-row {
@@ -698,7 +698,7 @@ body {
   }
 
   .room-card-meta .ant-typography {
-    font-size: 9px;
+    font-size: 12px;
   }
 
   .ant-modal {
@@ -770,7 +770,7 @@ body {
   .ant-descriptions-bordered .ant-descriptions-item-label,
   .ant-descriptions-bordered .ant-descriptions-item-content {
     padding: 9px 10px;
-    font-size: 10px;
+    font-size: 12px;
   }
 
   .auth-shell,
@@ -781,7 +781,7 @@ body {
 
 @media (max-width: 390px) {
   .dashboard-content {
-    padding-inline: 8px;
+    padding-inline: max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-right));
   }
 
   .summary-card .ant-card-body {
@@ -937,7 +937,7 @@ body {
   }
 
   .summary-card > .ant-card-body > .ant-typography {
-    font-size: 11px;
+    font-size: 12px;
   }
 
   .personal-qr-action > .ant-btn {
@@ -954,7 +954,7 @@ body {
 
   .admin-management-page > .ant-alert {
     padding: 9px 11px;
-    font-size: 11px;
+    font-size: 12px;
   }
 
   .admin-management-tabs,
@@ -1143,7 +1143,7 @@ body {
 
   .member-mobile-details .ant-typography {
     overflow-wrap: anywhere;
-    font-size: 11px;
+    font-size: 12px;
   }
 
   .member-mobile-card .member-actions {
@@ -1417,7 +1417,7 @@ body {
   .payment-progress > span {
     display: block;
     width: 100%;
-    font-size: 10px;
+    font-size: 12px;
     line-height: 1.25;
     text-align: center;
     white-space: nowrap;
@@ -1462,4 +1462,396 @@ body {
   .report-kpi-grid { grid-template-columns: minmax(0, 1fr); }
   .report-kpi { min-height: 92px; padding-right: 46px; }
   .report-kpi-label { padding-right: 0; }
+}
+
+
+/* ==========================================================================
+   Unified Mobile PWA System (Bottom Tab Bar, Sticky App Bar, Safe Areas,
+   16px Mobile Inputs, Bottom-Sheet Modals, Horizontal Tab Fade, Flat Cards)
+   ========================================================================== */
+
+@media (max-width: 991px) {
+  .desktop-sider {
+    display: none !important;
+  }
+
+  .dashboard-layout > .ant-layout {
+    margin-left: 0 !important;
+  }
+
+  .dashboard-content {
+    min-height: 100dvh;
+    padding-bottom: calc(88px + env(safe-area-inset-bottom)) !important;
+  }
+
+  .mobile-bottom-nav {
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 90;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    align-items: stretch;
+    min-height: calc(64px + env(safe-area-inset-bottom));
+    padding:
+      6px
+      max(6px, env(safe-area-inset-right))
+      max(6px, env(safe-area-inset-bottom))
+      max(6px, env(safe-area-inset-left));
+    border-top: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(12px);
+  }
+
+  .mobile-bottom-nav-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-width: 0;
+    min-height: 48px;
+    padding: 4px 2px;
+    border: 0;
+    border-radius: 12px;
+    background: transparent;
+    color: var(--ink-500);
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.15;
+    cursor: pointer;
+    transition: color 150ms ease, background-color 150ms ease, transform 120ms ease;
+  }
+
+  .mobile-bottom-nav-item:active {
+    transform: scale(0.96);
+    background: var(--surface-soft);
+  }
+
+  .mobile-bottom-nav-item.is-active {
+    color: var(--brand-primary);
+    font-weight: 700;
+  }
+
+  .mobile-bottom-nav-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 19px;
+    line-height: 1;
+  }
+
+  .mobile-bottom-nav-label {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .mobile-more-sheet .ant-drawer-content-wrapper {
+    border-radius: 20px 20px 0 0;
+    overflow: hidden;
+  }
+
+  .mobile-more-sheet .ant-drawer-content {
+    border-radius: 20px 20px 0 0;
+  }
+
+  .mobile-more-sheet .ant-drawer-header {
+    padding: 16px 18px 12px;
+  }
+
+  .mobile-more-sheet .ant-drawer-body {
+    padding: 8px 12px max(16px, env(safe-area-inset-bottom));
+  }
+
+  .mobile-sheet-list {
+    display: grid;
+    gap: 4px;
+  }
+
+  .mobile-sheet-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 48px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 12px;
+    background: transparent;
+    color: var(--ink-950);
+    font-size: 15px;
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 140ms ease;
+  }
+
+  .mobile-sheet-item:hover,
+  .mobile-sheet-item:active {
+    background: var(--surface-soft);
+  }
+
+  .mobile-sheet-item.is-active {
+    background: var(--brand-100);
+    color: var(--brand-700);
+    font-weight: 600;
+  }
+
+  .mobile-sheet-item.is-danger {
+    color: #c2413a;
+  }
+
+  .mobile-sheet-item.is-danger:hover,
+  .mobile-sheet-item.is-danger:active {
+    background: rgba(194, 65, 58, 0.08);
+  }
+
+  .mobile-sheet-check {
+    margin-left: auto;
+    font-size: 14px;
+  }
+
+  .mobile-sheet-divider {
+    height: 1px;
+    margin: 6px 12px;
+    background: var(--line);
+  }
+}
+
+@media (max-width: 767px) {
+  /* Single authoritative page padding with safe-area support (#4, #6) */
+  .dashboard-content {
+    width: 100%;
+    max-width: 100vw;
+    padding:
+      0
+      max(16px, env(safe-area-inset-right))
+      calc(88px + env(safe-area-inset-bottom))
+      max(16px, env(safe-area-inset-left)) !important;
+  }
+
+  /* Sticky compact Mobile PWA App Bar (#11) */
+  .page-header {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+    min-height: 0;
+    margin-bottom: 14px;
+    padding: max(10px, env(safe-area-inset-top)) 14px 10px;
+    border: 1px solid var(--line);
+    border-top: 0;
+    border-radius: 0 0 16px 16px;
+    background: rgba(255, 255, 255, 0.94);
+    backdrop-filter: blur(12px);
+  }
+
+  .page-header .header-main,
+  .page-header .header-title-copy {
+    display: contents;
+  }
+
+  .page-header .header-title-copy h2.ant-typography {
+    grid-column: 1;
+    grid-row: 1;
+    min-width: 0;
+    margin: 0;
+    overflow: hidden;
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: -0.4px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .page-header-report .header-title-copy h2.ant-typography {
+    display: block;
+  }
+
+  .page-header .header-actions-wrap {
+    grid-column: 2;
+    grid-row: 1;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .header-actions {
+    gap: 6px !important;
+  }
+
+  .header-actions .ant-btn,
+  .support-mobile-trigger,
+  .notification-center-trigger,
+  .theme-trigger,
+  .account-menu-trigger {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    width: 40px !important;
+    min-width: 40px !important;
+    height: 40px !important;
+    padding: 0 !important;
+  }
+
+  .account-menu-trigger .header-avatar {
+    width: 34px;
+    height: 34px;
+    line-height: 34px;
+  }
+
+  .desktop-online-slot {
+    display: none !important;
+  }
+
+  .page-header .period-header-row {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center;
+    gap: 8px !important;
+    min-width: 0;
+    width: 100%;
+  }
+
+  .page-header .period-label,
+  .page-header .page-subtitle {
+    display: none !important;
+  }
+
+  .period-switcher {
+    flex: 0 1 136px;
+    min-width: 112px;
+    max-width: 150px;
+  }
+
+  .mobile-online-slot {
+    display: inline-flex;
+    margin-left: auto;
+    flex: none;
+  }
+
+  .online-presence {
+    min-height: 36px;
+    padding: 0 10px;
+  }
+
+  /* Prevent iOS Safari auto-zoom on form controls (#3) */
+  input,
+  textarea,
+  select,
+  .ant-input,
+  .ant-input-affix-wrapper,
+  .ant-input-affix-wrapper > input.ant-input,
+  .ant-input-number-input,
+  .ant-picker-input > input,
+  .ant-select-selection-item,
+  .ant-select-selection-placeholder,
+  .ant-select-selection-search-input {
+    font-size: 16px !important;
+  }
+
+  /* Consistent 44px touch targets on mobile form controls & primary buttons (#13) */
+  .ant-form .ant-input,
+  .ant-form .ant-input-affix-wrapper,
+  .ant-form .ant-select-selector,
+  .ant-form .ant-picker,
+  .ant-form .ant-input-number,
+  .ant-form .ant-btn,
+  .table-toolbar .ant-input-affix-wrapper,
+  .table-toolbar .ant-select-selector,
+  .period-create-row .ant-picker,
+  .period-create-row .ant-btn,
+  .personal-qr-buttons .ant-btn {
+    min-height: 44px;
+  }
+
+  .notification-item-more.ant-btn {
+    width: 40px;
+    height: 40px;
+  }
+
+  /* Mobile Bottom-Sheet style for non-confirm modals (#12) */
+  .ant-modal-wrap:has(.ant-modal:not(.ant-modal-confirm)) {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+  }
+
+  .ant-modal:not(.ant-modal-confirm) {
+    top: auto !important;
+    width: 100% !important;
+    max-width: 100vw !important;
+    margin: 0 !important;
+    padding-bottom: 0 !important;
+  }
+
+  .ant-modal:not(.ant-modal-confirm) .ant-modal-content {
+    max-height: 88dvh;
+    overflow-y: auto;
+    padding:
+      20px
+      max(16px, env(safe-area-inset-right))
+      max(20px, env(safe-area-inset-bottom))
+      max(16px, env(safe-area-inset-left));
+    border-radius: 20px 20px 0 0;
+  }
+
+  /* Clean mobile QR action layout with no orphan buttons (#13) */
+  .personal-qr-action {
+    gap: 12px !important;
+  }
+
+  .personal-qr-buttons {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    width: 100%;
+  }
+
+  .personal-qr-buttons .ant-btn {
+    width: 100%;
+  }
+
+  .personal-qr-buttons .personal-qr-primary {
+    grid-column: 1 / -1;
+  }
+
+  .personal-qr-buttons > :nth-child(2):last-child {
+    grid-column: 1 / -1;
+  }
+
+  /* Horizontal scroll fade hint on Admin tabs (#13, R10) */
+  .admin-management-tabs > .ant-tabs-nav .ant-tabs-nav-wrap {
+    mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 28px), transparent 100%);
+    -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 28px), transparent 100%);
+  }
+
+  .admin-management-tabs > .ant-tabs-nav .ant-tabs-nav-list {
+    padding-right: 28px;
+  }
+
+  /* Lighter flat cards on mobile for smoother GPU scroll (#15) */
+  .summary-card,
+  .section-card,
+  .quick-card,
+  .auth-card {
+    box-shadow: none !important;
+  }
+
+  /* Login mobile safe-area polish */
+  .auth-hero {
+    padding-top: max(20px, env(safe-area-inset-top));
+  }
+
+  .auth-form-column {
+    padding-bottom: max(24px, env(safe-area-inset-bottom));
+  }
 }

@@ -44,13 +44,15 @@ import {
   DeleteOutlined,
   FileTextOutlined,
   HomeOutlined,
+  AppstoreOutlined,
   LogoutOutlined,
-  MenuOutlined,
+  MobileOutlined,
   MoonOutlined,
   MoreOutlined,
   PlusOutlined,
   QrcodeOutlined,
   SettingOutlined,
+  ShareAltOutlined,
   SunOutlined,
   TeamOutlined,
   UnlockOutlined,
@@ -64,6 +66,7 @@ import { ExpensesView, MembersView, PaymentQrManagement, PeopleCostsView, Report
 import SupportFloatingActions, { SupportSettingsManagement } from "./support-floating-actions";
 import { NotificationCenter, PaymentReminderSettings } from "./payment-reminders";
 import { useAppTheme } from "./antd-provider";
+import { usePwa } from "./pwa-registration";
 
 type DashboardData = { organization_id: string; property_id: string; property_name: string };
 type AccountProfileForm = { username: string; full_name: string; phone?: string; bank_account?: string; bank_name?: string; new_password?: string; confirm_password?: string };
@@ -104,7 +107,8 @@ export default function Dashboard({ userId, userEmail, userName, avatarUrl }: { 
   const [data, setData] = useState<DashboardData>(emptyData);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
+  const [iosInstallOpen, setIosInstallOpen] = useState(false);
   const [organizationUsers, setOrganizationUsers] = useState<OrganizationUser[]>([]);
   const [currentRole, setCurrentRole] = useState<"admin" | "member">("member");
   const [accountUsername, setAccountUsername] = useState("");
@@ -121,6 +125,8 @@ export default function Dashboard({ userId, userEmail, userName, avatarUrl }: { 
   const screens = Grid.useBreakpoint();
   const { message, modal } = App.useApp();
   const { mode: themeMode, resolvedTheme, setMode: setThemeMode } = useAppTheme();
+  const { canInstall, isStandalone, isIos, promptInstall } = usePwa();
+  const showInstallOption = !isStandalone && (canInstall || isIos);
   const notify = useCallback((content: string, kind?: "error" | "success") => {
     const isError = kind === "error" || (!kind && !/^Đã(?:\s|$)/.test(content));
     if (isError) message.error({ content });
@@ -251,7 +257,7 @@ export default function Dashboard({ userId, userEmail, userName, avatarUrl }: { 
       void supabase.removeChannel(channel);
     };
   }, [data.organization_id, userId]);
-  useEffect(() => { if (screens.lg) setMobileMenuOpen(false); }, [screens.lg]);
+  useEffect(() => { if (screens.lg) setMobileMoreOpen(false); }, [screens.lg]);
   useEffect(() => { setActiveTab(routeTabs[pathname] ?? "Tổng quan"); }, [pathname]);
   useEffect(() => {
     if (!loading && currentRole !== "admin" && activeTab === "Quản trị") {
@@ -494,13 +500,23 @@ export default function Dashboard({ userId, userEmail, userName, avatarUrl }: { 
 
   function chooseTab(label: string) {
     setActiveTab(label);
-    setMobileMenuOpen(false);
+    setMobileMoreOpen(false);
     const targetRoute = tabRoutes[label] ?? "/dashboard";
     const periodInAddressBar = typeof window !== "undefined"
       ? new URLSearchParams(window.location.search).get("period")
       : null;
     const viewingPeriod = periodInAddressBar || periodFromUrl || selectedPeriodStart;
     router.push(`${targetRoute}?period=${encodeURIComponent(viewingPeriod)}`);
+  }
+
+  async function handleInstallApp() {
+    setMobileMoreOpen(false);
+    const outcome = await promptInstall();
+    if (outcome === "ios") {
+      setIosInstallOpen(true);
+    } else if (outcome === "accepted") {
+      notify("Đã cài đặt ứng dụng lên màn hình chính.");
+    }
   }
 
   const navigation = (
@@ -536,13 +552,51 @@ export default function Dashboard({ userId, userEmail, userName, avatarUrl }: { 
       { key: "summary", label: <div className="account-menu-summary"><Avatar size={38} src={avatarUrl || undefined}>{initials}</Avatar><div><Typography.Text strong>{displayName}</Typography.Text><Typography.Text type="secondary">@{accountUsername || "tài-khoản"}</Typography.Text></div></div> },
       { type: "divider" as const },
       { key: "profile", icon: <UserOutlined />, label: "Thông tin tài khoản" },
+      ...(showInstallOption ? [{ key: "install", icon: <MobileOutlined />, label: "Cài đặt ứng dụng" }] : []),
+      { type: "divider" as const },
       { key: "logout", icon: <LogoutOutlined />, label: "Đăng xuất", danger: true },
     ],
     onClick: ({ key }: { key: string }) => {
       if (key === "summary" || key === "profile") openAccountProfile();
+      if (key === "install") void handleInstallApp();
       if (key === "logout") void signOut();
     },
   };
+
+  const onlinePresenceButton = (
+    <Popover trigger="click" placement="bottomRight" title={`Đang truy cập (${onlineUserCount ?? "—"})`} content={
+      <div className="online-users-list" aria-live="polite">
+        {onlineUserIds === null ? <Typography.Text type="secondary">Đang kết nối…</Typography.Text> : onlineUsers.length ? onlineUsers.map((person) => <div className="online-user-row" key={person.id}>
+          <Avatar className="online-user-avatar" size={32} src={person.isCurrentUser ? avatarUrl || undefined : undefined}>{person.name.slice(0, 1).toUpperCase()}</Avatar>
+          <span className="online-user-info"><Typography.Text strong>{person.name}{person.isCurrentUser ? " (Bạn)" : ""}</Typography.Text><Typography.Text type="secondary">{person.role === "admin" ? "Quản trị viên" : "Thành viên"}</Typography.Text></span>
+          <span className="online-user-status" aria-label="Đang online" />
+        </div>) : <Typography.Text type="secondary">Chưa có ai đang truy cập.</Typography.Text>}
+      </div>
+    }>
+      <button type="button" className="online-presence" aria-label={`Xem danh sách ${onlineUserCount ?? 0} người đang truy cập`}>
+        <span className={`online-presence-dot${onlineUserCount === null ? " is-loading" : ""}`} aria-hidden="true" />
+        <TeamOutlined />
+        <span className="online-presence-count" aria-live="polite">{onlineUserCount ?? "—"}</span>
+        <span className="online-presence-label">đang truy cập</span>
+      </button>
+    </Popover>
+  );
+
+  const mobileBottomItems = currentRole === "admin"
+    ? [
+        { key: "Tổng quan", shortLabel: "Tổng quan", icon: <DashboardOutlined /> },
+        { key: "Phòng", shortLabel: "Phòng", icon: <HomeOutlined /> },
+        { key: "Chi phí", shortLabel: "Chi phí", icon: <WalletOutlined /> },
+        { key: "Chi phí từng người", shortLabel: "Đối soát", icon: <UserOutlined /> },
+      ]
+    : [
+        { key: "Tổng quan", shortLabel: "Tổng quan", icon: <DashboardOutlined /> },
+        { key: "Phòng", shortLabel: "Phòng", icon: <HomeOutlined /> },
+        { key: "Chi phí", shortLabel: "Chi phí", icon: <WalletOutlined /> },
+        { key: "Chi phí từng người", shortLabel: "Đối soát", icon: <UserOutlined /> },
+        { key: "Báo cáo", shortLabel: "Báo cáo", icon: <FileTextOutlined /> },
+      ];
+  const isMoreActive = activeTab === "Báo cáo" || activeTab === "Quản trị" || mobileMoreOpen;
 
   return (
     <Layout className="dashboard-layout">
@@ -561,21 +615,58 @@ export default function Dashboard({ userId, userEmail, userName, avatarUrl }: { 
       </Layout.Sider>
 
       <Drawer
-        placement="left"
-        size={286}
-        open={mobileMenuOpen}
-        onClose={() => setMobileMenuOpen(false)}
-        title={brand}
-        className="mobile-drawer"
+        placement="bottom"
+        height="auto"
+        open={mobileMoreOpen}
+        onClose={() => setMobileMoreOpen(false)}
+        title="Menu mở rộng"
+        className="mobile-more-sheet"
       >
-        {navigation}
+        <div className="mobile-sheet-list">
+          <button
+            type="button"
+            className={`mobile-sheet-item${activeTab === "Báo cáo" ? " is-active" : ""}`}
+            aria-current={activeTab === "Báo cáo" ? "page" : undefined}
+            onClick={() => chooseTab("Báo cáo")}
+          >
+            <FileTextOutlined />
+            <span>Báo cáo</span>
+            {activeTab === "Báo cáo" && <CheckOutlined className="mobile-sheet-check" />}
+          </button>
+          {currentRole === "admin" && (
+            <button
+              type="button"
+              className={`mobile-sheet-item${activeTab === "Quản trị" ? " is-active" : ""}`}
+              aria-current={activeTab === "Quản trị" ? "page" : undefined}
+              onClick={() => chooseTab("Quản trị")}
+            >
+              <SettingOutlined />
+              <span>Quản trị</span>
+              {activeTab === "Quản trị" && <CheckOutlined className="mobile-sheet-check" />}
+            </button>
+          )}
+          <div className="mobile-sheet-divider" />
+          {showInstallOption && (
+            <button type="button" className="mobile-sheet-item" onClick={() => void handleInstallApp()}>
+              <MobileOutlined />
+              <span>Cài đặt ứng dụng</span>
+            </button>
+          )}
+          <button type="button" className="mobile-sheet-item" onClick={() => { setMobileMoreOpen(false); openAccountProfile(); }}>
+            <UserOutlined />
+            <span>Thông tin tài khoản</span>
+          </button>
+          <button type="button" className="mobile-sheet-item is-danger" onClick={() => { setMobileMoreOpen(false); void signOut(); }}>
+            <LogoutOutlined />
+            <span>Đăng xuất</span>
+          </button>
+        </div>
       </Drawer>
 
       <Layout>
         <Layout.Content className="dashboard-content">
           <header className={`page-header${activeTab === "Báo cáo" ? " page-header-report" : ""}`}>
             <Flex className="header-main" align="center" gap={14}>
-              <Button className="mobile-menu-button" icon={<MenuOutlined />} aria-label="Mở menu điều hướng" onClick={() => setMobileMenuOpen(true)} />
               <div className="header-title-copy">
                 <Flex align="center" gap={8} wrap className="period-header-row">
                   <Typography.Text className="period-label">{periodLabel}</Typography.Text>
@@ -590,6 +681,7 @@ export default function Dashboard({ userId, userEmail, userName, avatarUrl }: { 
                   <Tag color={!selectedPeriod ? "warning" : selectedPeriod.status === "closed" ? "default" : "success"}>
                     {!selectedPeriod ? "Chưa tạo" : selectedPeriod.status === "closed" ? "Đã đóng" : "Đang mở"}
                   </Tag>
+                  <span className="mobile-online-slot">{onlinePresenceButton}</span>
                 </Flex>
                 <Typography.Title level={2}>{activeTab}</Typography.Title>
                 <Typography.Text className="page-subtitle">
@@ -602,22 +694,7 @@ export default function Dashboard({ userId, userEmail, userName, avatarUrl }: { 
               <Dropdown menu={themeMenu} trigger={["click"]} placement="bottomRight">
                 <Button type="text" shape="circle" className="theme-trigger" icon={resolvedTheme === "dark" ? <MoonOutlined /> : <SunOutlined />} aria-label="Chọn giao diện sáng, tối hoặc theo hệ thống" />
               </Dropdown>
-              <Popover trigger="click" placement="bottomRight" title={`Đang truy cập (${onlineUserCount ?? "—"})`} content={
-                <div className="online-users-list" aria-live="polite">
-                  {onlineUserIds === null ? <Typography.Text type="secondary">Đang kết nối…</Typography.Text> : onlineUsers.length ? onlineUsers.map((person) => <div className="online-user-row" key={person.id}>
-                    <Avatar className="online-user-avatar" size={32} src={person.isCurrentUser ? avatarUrl || undefined : undefined}>{person.name.slice(0, 1).toUpperCase()}</Avatar>
-                    <span className="online-user-info"><Typography.Text strong>{person.name}{person.isCurrentUser ? " (Bạn)" : ""}</Typography.Text><Typography.Text type="secondary">{person.role === "admin" ? "Quản trị viên" : "Thành viên"}</Typography.Text></span>
-                    <span className="online-user-status" aria-label="Đang online" />
-                  </div>) : <Typography.Text type="secondary">Chưa có ai đang truy cập.</Typography.Text>}
-                </div>
-              }>
-                <button type="button" className="online-presence" aria-label={`Xem danh sách ${onlineUserCount ?? 0} người đang truy cập`}>
-                  <span className={`online-presence-dot${onlineUserCount === null ? " is-loading" : ""}`} aria-hidden="true" />
-                  <TeamOutlined />
-                  <span className="online-presence-count" aria-live="polite">{onlineUserCount ?? "—"}</span>
-                  <span className="online-presence-label">đang truy cập</span>
-                </button>
-              </Popover>
+              <span className="desktop-online-slot">{onlinePresenceButton}</span>
               <Dropdown menu={accountMenu} trigger={["click"]} placement="bottomRight">
                 <Button type="text" shape="circle" className="account-menu-trigger" aria-label="Mở thông tin tài khoản"><Avatar src={avatarUrl || undefined} className="header-avatar">{initials}</Avatar></Button>
               </Dropdown>
@@ -703,6 +780,46 @@ export default function Dashboard({ userId, userEmail, userName, avatarUrl }: { 
         </Form>
       </Modal>
 
+      <Modal title="Cài đặt lên màn hình chính" open={iosInstallOpen} onCancel={() => setIosInstallOpen(false)} footer={<Button type="primary" block onClick={() => setIosInstallOpen(false)}>Đã hiểu</Button>} centered width={420} className="pwa-install-modal">
+        <div className="pwa-ios-steps">
+          <Typography.Paragraph type="secondary">Trên iPhone/iPad (Safari), làm theo 3 bước để mở ứng dụng toàn màn hình như app gốc:</Typography.Paragraph>
+          <ol>
+            <li>Chạm biểu tượng <strong>Chia sẻ</strong> (<ShareAltOutlined />) ở thanh dưới của Safari.</li>
+            <li>Cuộn xuống và chọn <strong>Thêm vào Màn hình chính</strong>.</li>
+            <li>Chạm <strong>Thêm</strong> ở góc trên bên phải để hoàn tất.</li>
+          </ol>
+        </div>
+      </Modal>
+
+      <nav className="mobile-bottom-nav" aria-label="Điều hướng chính">
+        {mobileBottomItems.map((item) => {
+          const isActive = activeTab === item.key;
+          return (
+            <button
+              key={item.key}
+              type="button"
+              className={`mobile-bottom-nav-item${isActive ? " is-active" : ""}`}
+              aria-current={isActive ? "page" : undefined}
+              onClick={() => chooseTab(item.key)}
+            >
+              <span className="mobile-bottom-nav-icon" aria-hidden="true">{item.icon}</span>
+              <span className="mobile-bottom-nav-label">{item.shortLabel}</span>
+            </button>
+          );
+        })}
+        {currentRole === "admin" && (
+          <button
+            type="button"
+            className={`mobile-bottom-nav-item${isMoreActive ? " is-active" : ""}`}
+            aria-expanded={mobileMoreOpen}
+            aria-label="Mở menu mở rộng"
+            onClick={() => setMobileMoreOpen(true)}
+          >
+            <span className="mobile-bottom-nav-icon" aria-hidden="true"><AppstoreOutlined /></span>
+            <span className="mobile-bottom-nav-label">Thêm</span>
+          </button>
+        )}
+      </nav>
     </Layout>
   );
 }
@@ -1105,10 +1222,12 @@ function Overview({ organizationId, propertyId, currentMember, users, displayNam
             </div>
           </Flex>
           <Flex align="center" gap={20} wrap className="personal-qr-action">
-            <div><Typography.Text type="secondary">Số tiền cần chuyển</Typography.Text><Typography.Text strong>{money.format(remaining)}</Typography.Text></div>
-            {receiver?.bank_account && <Button icon={<CopyOutlined />} onClick={() => void copyText(receiver.bank_account, "số tài khoản")}>Sao chép STK</Button>}
-            <Button type="primary" icon={<QrcodeOutlined />} disabled={!qrImage || remaining <= 0} loading={qrLoading} onClick={() => setQrOpen(true)}>Quét QR để thanh toán</Button>
-            {currentMember && financialPeriod && balance > 0 && <Popconfirm title={settled ? "Chuyển về chưa thanh toán?" : "Bạn đã chuyển khoản xong?"} description={settled ? "Trạng thái sẽ được mở lại." : "Chỉ xác nhận sau khi giao dịch đã hoàn tất."} okText="Xác nhận" cancelText="Hủy" onConfirm={() => void confirmOwnPayment()}><Button loading={settlementSaving}>{settled ? "Đã xác nhận thanh toán" : "Đã chuyển khoản"}</Button></Popconfirm>}
+            <div className="personal-qr-amount"><Typography.Text type="secondary">Số tiền cần chuyển</Typography.Text><Typography.Text strong>{money.format(remaining)}</Typography.Text></div>
+            <div className="personal-qr-buttons">
+              <Button type="primary" className="personal-qr-primary" icon={<QrcodeOutlined />} disabled={!qrImage || remaining <= 0} loading={qrLoading} onClick={() => setQrOpen(true)}>Quét QR để thanh toán</Button>
+              {receiver?.bank_account && <Button icon={<CopyOutlined />} onClick={() => void copyText(receiver.bank_account, "số tài khoản")}>Sao chép STK</Button>}
+              {currentMember && financialPeriod && balance > 0 && <Popconfirm title={settled ? "Chuyển về chưa thanh toán?" : "Bạn đã chuyển khoản xong?"} description={settled ? "Trạng thái sẽ được mở lại." : "Chỉ xác nhận sau khi giao dịch đã hoàn tất."} okText="Xác nhận" cancelText="Hủy" onConfirm={() => void confirmOwnPayment()}><Button loading={settlementSaving}>{settled ? "Đã xác nhận thanh toán" : "Đã chuyển khoản"}</Button></Popconfirm>}
+            </div>
           </Flex>
         </Flex>
       </Card>
@@ -1204,7 +1323,7 @@ function SpendingBar({ label, value, percent, current = false }: { label: string
 
 function MetricCard({ loading, title, value, note, icon, tone, format = "money" }: { loading: boolean; title: string; value: number | string; note: string; icon: React.ReactNode; tone: string; format?: "money" | "plain" }) {
   return (
-    <Col xs={24} sm={12} xl={6} className="summary-col">
+    <Col xs={12} sm={12} xl={6} className="summary-col">
       <Card className={`summary-card summary-card-${tone}`}>
         <Flex justify="space-between" align="flex-start">
           <Statistic title={title} value={loading ? 0 : value} formatter={(current) => loading ? "—" : format === "money" ? money.format(Number(current)) : String(current)} />
