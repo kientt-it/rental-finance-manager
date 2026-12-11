@@ -699,12 +699,6 @@ export default function Dashboard({ userId, userEmail, userName, avatarUrl }: { 
                 <Button type="text" shape="circle" className="account-menu-trigger" aria-label="Mở thông tin tài khoản"><Avatar src={avatarUrl || undefined} className="header-avatar">{initials}</Avatar></Button>
               </Dropdown>
             </Space>
-              <SupportFloatingActions
-                organizationId={data.organization_id}
-                propertyId={data.property_id}
-                canManage={false}
-                onNotice={notify}
-              />
             </div>
           </header>
 
@@ -820,6 +814,13 @@ export default function Dashboard({ userId, userEmail, userName, avatarUrl }: { 
           </button>
         )}
       </nav>
+
+      <SupportFloatingActions
+        organizationId={data.organization_id}
+        propertyId={data.property_id}
+        canManage={false}
+        onNotice={notify}
+      />
     </Layout>
   );
 }

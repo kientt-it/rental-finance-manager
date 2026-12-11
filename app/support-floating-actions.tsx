@@ -180,7 +180,7 @@ export default function SupportFloatingActions({ organizationId, propertyId, can
     <>
       <Popover
         trigger="click"
-        placement="bottomRight"
+        placement="topRight"
         open={mobileMenuOpen}
         onOpenChange={setMobileMenuOpen}
         content={<div className="support-mobile-menu">
@@ -188,7 +188,7 @@ export default function SupportFloatingActions({ organizationId, propertyId, can
           <Button type="text" icon={<GiftOutlined />} onClick={() => { setMobileMenuOpen(false); setDonateOpen(true); }}>Ủng hộ</Button>
         </div>}
       >
-        <Button type="text" shape="circle" className="support-mobile-trigger" icon={<CustomerServiceOutlined />} aria-label="Mở hỗ trợ" />
+        <Button type="primary" shape="circle" className="support-mobile-trigger" icon={<CustomerServiceOutlined />} aria-label="Mở hỗ trợ" />
       </Popover>
       <FloatButton.Group trigger="click" type="primary" icon={<CustomerServiceOutlined />} className="support-float-group" tooltip="Hỗ trợ">
         <FloatButton icon={<WarningOutlined />} tooltip="Report / Liên hệ" onClick={() => setReportOpen(true)} />

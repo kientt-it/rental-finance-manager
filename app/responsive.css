@@ -1687,7 +1687,6 @@ body {
   }
 
   .header-actions .ant-btn,
-  .support-mobile-trigger,
   .notification-center-trigger,
   .theme-trigger,
   .account-menu-trigger {
@@ -1809,11 +1808,17 @@ body {
     gap: 12px !important;
   }
 
+  .personal-qr-overview-card .ant-card-body {
+    padding: 18px 16px !important;
+  }
+
   .personal-qr-buttons {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
+    row-gap: 12px;
+    column-gap: 10px;
     width: 100%;
+    margin-top: 4px;
   }
 
   .personal-qr-buttons .ant-btn {
@@ -1860,4 +1865,61 @@ body {
   .header-title-desktop { display: none; }
   .header-title-mobile { display: inline; }
   .payment-qr-modal .ant-modal-footer .ant-btn { width: 100%; min-height: 44px; }
+}
+
+
+@media (max-width: 991px) {
+  .dashboard-content {
+    padding-bottom: calc(116px + env(safe-area-inset-bottom)) !important;
+  }
+
+  .support-float-group {
+    display: none !important;
+  }
+
+  .support-mobile-trigger {
+    position: fixed !important;
+    right: max(16px, env(safe-area-inset-right));
+    bottom: calc(76px + env(safe-area-inset-bottom));
+    z-index: 85;
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    width: 46px !important;
+    min-width: 46px !important;
+    height: 46px !important;
+    padding: 0 !important;
+    font-size: 19px;
+    box-shadow: 0 8px 24px rgba(8, 122, 88, 0.28);
+  }
+}
+
+
+@media (max-width: 767px) {
+  .report-section .ant-card-head {
+    padding: 16px 16px 14px !important;
+  }
+
+  .report-section .ant-card-head-title {
+    padding: 0 !important;
+  }
+
+  .report-section .ant-card-body {
+    padding: 8px 16px 16px !important;
+  }
+
+  .report-member-detail .ant-card-head-wrapper {
+    gap: 8px !important;
+  }
+
+  .report-member-detail .ant-card-extra {
+    justify-self: start;
+    padding: 0 !important;
+    margin-inline-start: 0 !important;
+  }
+
+  .report-member-detail .ant-card-extra a {
+    padding: 0 !important;
+    min-height: 28px;
+  }
 }
