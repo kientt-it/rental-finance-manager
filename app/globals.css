@@ -17,12 +17,15 @@
   --shadow-soft: 0 12px 32px rgba(28, 61, 47, 0.06);
 }
 
+html {
+  overscroll-behavior-y: contain;
+}
+
 html,
 body {
   min-height: 100%;
   margin: 0;
   -webkit-tap-highlight-color: transparent;
-  overscroll-behavior-y: contain;
 }
 
 button,
